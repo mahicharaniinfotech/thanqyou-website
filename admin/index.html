@@ -1034,6 +1034,14 @@
               <div class="watch-foot"><span class="cr-sub" id="s-watch-sub"></span><button class="goal-link" onclick="openWatchList()">See users ›</button></div>
             </div>
           </div>
+          <div class="stat-card">
+            <div class="kpi-top">
+              <div><div class="stat-label">App on phones now</div><div class="stat-value" id="s-installed">—</div></div>
+              <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg></div>
+            </div>
+            <div class="kpi-foot"><span class="stat-change">Accounts whose phone still has the app (not uninstalled, not deleted)</span></div>
+            <div class="watch-foot" style="margin-top:10px"><button class="goal-link" onclick="openLiveAccounts()">See who has it ›</button><button class="goal-link" onclick="openUninstalledAccounts()">Uninstalled <b id="s-gone">—</b> ›</button></div>
+          </div>
         </div>
 
         <div class="charts-grid single">
@@ -1175,6 +1183,8 @@
           <div class="mini-stat"><div class="ms-val" id="bz-posts">—</div><div class="ms-label">Business posts</div></div>
           <div class="mini-stat"><div class="ms-val" id="bz-plays">—</div><div class="ms-label">Reel plays</div></div>
           <div class="mini-stat"><div class="ms-val" id="bz-reach">—</div><div class="ms-label">People reached</div></div>
+          <button class="mini-stat ap-deleted-card" onclick="openLiveAccounts()" title="See every business with the app installed"><div class="ms-val" id="bz-installed">—</div><div class="ms-label">App on phones now ›</div></button>
+          <button class="mini-stat ap-deleted-card" onclick="openUninstalledAccounts()" title="See every business that uninstalled or logged out"><div class="ms-val" id="bz-gone">—</div><div class="ms-label">Uninstalled ›</div></button>
         </div>
         <div class="dash-bottom">
           <div class="table-card">
@@ -1297,7 +1307,7 @@
           <div class="mini-stat"><div class="ms-val" id="ap-ios">—</div><div class="ms-label">iOS users</div></div>
           <div class="mini-stat"><div class="ms-val" id="ap-unknown">—</div><div class="ms-label">Platform not yet known</div></div>
           <button class="mini-stat ap-deleted-card" onclick="openLiveAccounts()" title="See every account that still has the app installed"><div class="ms-val" id="ap-reach">—</div><div class="ms-label">App still installed (push reachable) ›</div></button>
-          <div class="mini-stat"><div class="ms-val" id="ap-gone">—</div><div class="ms-label">Uninstalled (push bounced)</div></div>
+          <button class="mini-stat ap-deleted-card" onclick="openUninstalledAccounts()" title="See every account that uninstalled or logged out"><div class="ms-val" id="ap-gone">—</div><div class="ms-label">Uninstalled (push bounced) ›</div></button>
           <button class="mini-stat ap-deleted-card" onclick="openDeletedAccounts()" title="See every deleted account"><div class="ms-val" id="ap-deleted">—</div><div class="ms-label">Deleted accounts ›</div></button>
         </div>
 
@@ -1969,6 +1979,16 @@
     <div style="overflow-x:auto;max-height:60vh"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Last active</th></tr></thead><tbody id="live-body"></tbody></table></div>
   </div>
 </div>
+<div class="modal-overlay" id="gone-modal" onclick="if(event.target===this)closeModal('gone-modal')">
+  <div class="modal" style="width:960px;max-width:100%">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <h2 id="gone-title">Accounts that uninstalled</h2>
+      <button onclick="closeModal('gone-modal')" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
+    </div>
+    <p class="cell-sub" style="margin-bottom:12px">A push to these phones bounced - the app was uninstalled or the person logged out. They still have an account; if they reinstall and open the app it rejoins the installed list automatically.</p>
+    <div style="overflow-x:auto;max-height:60vh"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Uninstalled</th></tr></thead><tbody id="gone-body"></tbody></table></div>
+  </div>
+</div>
 <div class="modal-overlay" id="upload-modal" onclick="if(event.target===this)closeUpload()">
   <div class="modal" style="width:560px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
@@ -2478,6 +2498,26 @@ async function openLiveAccounts() {
   </tr>`).join('') : `<tr><td colspan="5"><div class="empty-state"><p>No ${noun} accounts have the app installed right now</p></div></td></tr>`;
 }
 
+// The opposite of openLiveAccounts: a push bounced, so the app was
+// uninstalled or the person logged out. Scoped to the mode toggle.
+async function openUninstalledAccounts() {
+  const body = document.getElementById('gone-body');
+  body.innerHTML = '<tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>';
+  openModal('gone-modal');
+  await loadSocialHandles();
+  let rows = await query('users', 'select=firebase_uid,display_name,phone,account_type,device_model,platform,os_version,app_version,fcm_token_invalid_at,last_active_at,last_seen_at,created_at&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true&order=fcm_token_invalid_at.desc');
+  rows = (rows || []).filter(rowMatchesMode);
+  const noun = accountMode === 'business' ? 'business' : 'personal';
+  document.getElementById('gone-title').textContent = `${accountMode === 'business' ? 'Business' : 'Personal'} accounts that uninstalled (${fmtNum(rows.length)})`;
+  body.innerHTML = rows.length ? rows.map(u => `<tr>
+    <td><div class="avatar-cell">${avatarHtml(u.firebase_uid, u.display_name)}<div><div style="font-weight:600">${escHtml(u.display_name || '—')}${u.account_type === 'business' ? ' <span class="badge badge-purple">Business</span>' : ''}</div>${socialHandleLine(u.firebase_uid)}</div></div></td>
+    <td style="font-size:12px;white-space:nowrap">${escHtml(u.phone || '—')}</td>
+    <td style="font-size:12px">${deviceCell(u)}</td>
+    <td style="font-size:12px;white-space:nowrap">${escHtml(u.app_version || 'older build')}</td>
+    <td style="font-size:12px;white-space:nowrap">${u.fcm_token_invalid_at ? formatDateTime(u.fcm_token_invalid_at) : '—'}</td>
+  </tr>`).join('') : `<tr><td colspan="5"><div class="empty-state"><p>No ${noun} accounts have uninstalled</p></div></td></tr>`;
+}
+
 function openDeletedAccounts() {
   const day = 864e5, now = Date.now();
   const removal = u => {
@@ -2715,6 +2755,12 @@ async function loadBizOverview() {
   try { list = await fetchBizList(rangeToTs('biz')); }
   catch (e) { document.getElementById('bz-top-body').innerHTML = emptyBiz(6, "Couldn't load businesses", escHtml(e.message)); return; }
   const $ = id => document.getElementById(id);
+  // Business accounts that still have the app on the phone vs that uninstalled
+  // (same push-reachable rule as the App Installs page). A live state.
+  Promise.all([
+    queryCount('users', 'account_type=eq.business&fcm_token=not.is.null&fcm_token_invalid_at=is.null&is_deleted=not.is.true'),
+    queryCount('users', 'account_type=eq.business&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true')
+  ]).then(([live, gone]) => { $('bz-installed').textContent = fmtNum(live); $('bz-gone').textContent = fmtNum(gone); }).catch(() => {});
   const newInRange = list.filter(b => inDayRange(b.profile_created_at || b.signed_up_at, from, to)).length;
   const complete = list.filter(b => b.business_name);
   const verified = complete.filter(b => kybState(b) === 'verified').length;
@@ -4022,6 +4068,15 @@ async function renderDashStats() {
   const filtered = !!(from || to);
   const today = localDay(new Date());
   const $ = id => document.getElementById(id);
+
+  // "App on phones now" = accounts whose device still accepts our pushes
+  // (app installed, not uninstalled, not deleted), same rule as the App
+  // Installs page. A live state, independent of the date range.
+  const _modeF = accountMode === 'business' ? 'account_type=eq.business' : 'or=(account_type.is.null,account_type.neq.business)';
+  Promise.all([
+    queryCount('users', `${_modeF}&fcm_token=not.is.null&fcm_token_invalid_at=is.null&is_deleted=not.is.true`),
+    queryCount('users', `${_modeF}&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true`)
+  ]).then(([live, gone]) => { $('s-installed').textContent = fmtNum(live); $('s-gone').textContent = fmtNum(gone); }).catch(() => {});
 
   // Trend window: the selected range, or the 14 days ending at the selected/today date
   let days;
