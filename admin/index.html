@@ -2707,7 +2707,7 @@ async function loadBizOverview() {
 
 async function loadBusinessList() {
   const { from, to } = getRange('bizlist');
-  document.getElementById('bizlist-range-label').textContent = `Posts, reach and promo impressions for ${rangeLabel(from, to)}`;
+  document.getElementById('bizlist-range-label').textContent = `Businesses joined ${rangeLabel(from, to)} · activity shown for the same period`;
   document.getElementById('bl-body').innerHTML = '<tr><td colspan="10"><div class="loading"><div class="spinner"></div></div></td></tr>';
   try { await fetchBizList(rangeToTs('bizlist')); }
   catch (e) { document.getElementById('bl-body').innerHTML = emptyBiz(10, "Couldn't load businesses", escHtml(e.message)); return; }
@@ -2717,7 +2717,11 @@ async function loadBusinessList() {
 function renderBusinessList() {
   const q = plainLower(document.getElementById('bl-search').value).replace(/^@/, '');
   const kyb = document.getElementById('bl-kyb').value, sub = document.getElementById('bl-sub').value;
+  // The date preset now filters the LIST by JOIN date (so "Today" = joined
+  // today), not just the activity columns. "All time" includes everyone.
+  const { from, to } = getRange('bizlist');
   const rows = bizList.filter(b =>
+    inDayRange(b.profile_created_at || b.signed_up_at, from, to) &&
     (!q || [b.business_name, b.owner_name, b.handle, b.city, b.area, b.category, b.owner_email].some(v => plainLower(v).includes(q))) &&
     (!kyb || kybState(b) === kyb) &&
     (!sub || (sub === 'active') === subActive(b)));
