@@ -311,6 +311,24 @@
   .ps-h i { width:8px; height:8px; border-radius:50%; display:inline-block; }
   .post-split .stat-value { font-size:28px; margin:2px 0 6px; }
   .lbl-total { font-weight:500; color:var(--grey2); }
+  /* Users / Posts cards: icon left, total centred, today's count in a box on the right */
+  .kpi-row { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; margin-bottom:6px; }
+  .kpi-row .kpi-icon { justify-self:start; }
+  .stat-card .kpi-mid { margin:0; text-align:center; font-size:36px; }
+  .today-box { justify-self:end; min-width:64px; padding:6px 10px; border-radius:12px; text-align:center; line-height:1.15; position:relative; z-index:1; background:#E8F5EE; color:#1E7A44; }
+  .today-box b { display:block; font-size:19px; font-weight:800; letter-spacing:-0.3px; }
+  .today-box small { display:block; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; opacity:.85; }
+  .today-box .tb-sub { display:block; font-size:10.5px; font-weight:600; margin-top:2px; color:var(--grey2); text-transform:none; letter-spacing:0; }
+  .today-box.flat { background:var(--dark3); color:var(--grey2); }
+  .today-box.cmp { background:var(--dark3); color:var(--grey2); }
+  .today-box.cmp .chip { font-size:13px; }
+  .today-box:empty { visibility:hidden; }
+  .top-states { margin-top:14px; padding-top:12px; border-top:1px solid var(--dark3); }
+  .top-states .ts-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; font-size:12.5px; margin-top:8px; }
+  .top-states .ts-row span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--grey2); }
+  .top-states .ts-row b { font-weight:700; }
+  .top-states .ts-row i { grid-column:1 / -1; display:block; height:5px; border-radius:3px; background:var(--dark3); overflow:hidden; }
+  .top-states .ts-row i::after { content:''; display:block; height:100%; width:var(--w); border-radius:3px; background:linear-gradient(90deg,var(--red),var(--red-light)); }
   /* User popup: profile photos + full-size viewer */
   .um-photos { display:flex; gap:16px; align-items:flex-end; margin:-4px 0 18px; flex-wrap:wrap; }
   .um-photo { display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:none; padding:0; cursor:zoom-in; font:inherit; }
@@ -984,18 +1002,22 @@
 
         <div class="stats-grid" id="dash-stats">
           <div class="stat-card">
-            <div class="kpi-top">
-              <div><div class="stat-label">Users registered</div><div class="stat-value" id="s-users">—</div></div>
+            <div class="stat-label">Users registered</div>
+            <div class="kpi-row">
               <div class="kpi-icon wine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+              <div class="stat-value kpi-mid" id="s-users">—</div>
+              <div class="today-box" id="s-users-today"></div>
             </div>
-            <div class="kpi-foot"><span id="s-users-d"></span><span class="stat-change" id="s-users-c">Loading...</span></div>
             <div class="kpi-gender" id="s-users-g"></div>
             <svg class="spark" id="spark-users" preserveAspectRatio="none"></svg>
+            <div class="top-states" id="s-top-states"></div>
           </div>
           <div class="stat-card">
-            <div class="kpi-top">
-              <div><div class="stat-label">Posts uploaded <span class="lbl-total" id="s-posts">—</span></div></div>
+            <div class="stat-label">Posts uploaded</div>
+            <div class="kpi-row">
               <div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+              <div class="stat-value kpi-mid" id="s-posts">—</div>
+              <div class="today-box" id="s-posts-today"></div>
             </div>
             <div class="post-split">
               <div class="ps" title="Posts with a video">
@@ -1009,7 +1031,7 @@
                 <div class="kpi-foot"><span id="s-photos-d"></span></div>
               </div>
             </div>
-            <div class="kpi-foot"><span class="stat-change" id="s-posts-c">Loading...</span></div>
+            <svg class="spark" id="spark-posts" preserveAspectRatio="none"></svg>
             <div class="creator-rate" title="Users who have published at least one post or reel">
               <div class="cr-top"><span>Users who posted</span><b id="s-creator-pct">—</b></div>
               <div class="cr-bar"><span id="s-creator-bar" style="width:0"></span></div>
@@ -4061,6 +4083,25 @@ async function renderKycCard() {
     .map(k => `<span style="flex:${kycCounts[k]};background:${DASH_STATUS[k]}" title="${KYC_LABELS[k]}: ${kycCounts[k]}"></span>`).join('') : '';
 }
 
+// Users card: the 3 states with the most signups in the chosen dates
+async function renderTopStates(from, to, req) {
+  const el = document.getElementById('s-top-states');
+  const modeF = accountMode === 'business' ? 'account_type=eq.business' : 'or=(account_type.is.null,account_type.neq.business)';
+  let q = `select=state&${modeF}&is_deleted=not.is.true`;
+  if (from) q += `&created_at=gte.${encodeURIComponent(new Date(from + 'T00:00:00').toISOString())}`;
+  if (to) q += `&created_at=lt.${encodeURIComponent(new Date(addDays(to, 1) + 'T00:00:00').toISOString())}`;
+  const rows = await query('users', q);
+  if (req !== _dashStatsReq) return;
+  const tally = {};
+  let unknown = 0;
+  rows.forEach(r => { const st = String(r.state || '').trim(); if (st) tally[st] = (tally[st] || 0) + 1; else unknown++; });
+  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (!top.length) { el.innerHTML = ''; return; }
+  const max = top[0][1];
+  el.innerHTML = `<div class="cr-top"><span>Top states</span><span style="font-size:11.5px;font-weight:500">${Object.keys(tally).length} states${unknown ? ` · ${unknown.toLocaleString('en-IN')} not set` : ''}</span></div>`
+    + top.map(([st, n]) => `<div class="ts-row"><span>${escHtml(st)}</span><b>${n.toLocaleString('en-IN')} <span style="font-weight:500;color:var(--grey)">(${(n / rows.length * 100).toFixed(0)}%)</span></b><i style="--w:${(n / max * 100).toFixed(1)}%"></i></div>`).join('');
+}
+
 async function renderDashStats() {
   if (!_dashLoaded) return;
   const from = document.getElementById('dash-from').value;
@@ -4104,31 +4145,31 @@ async function renderDashStats() {
   $('dash-range-label').textContent = filtered ? `Showing ${label}` : 'All time · everything since launch';
 
   $('s-users').textContent = s.users.toLocaleString('en-IN');
-  $('s-posts').textContent = `· ${s.posts.toLocaleString('en-IN')} total`;
+  $('s-posts').textContent = s.posts.toLocaleString('en-IN');
   $('s-reels').textContent = reels.toLocaleString('en-IN');
   $('s-photos').textContent = (s.posts - reels).toLocaleString('en-IN');
 
+  // Box on the right: today's count (all time), or the change against the
+  // same number of days just before the chosen range
+  const box = (id, html, cls) => { const el = $(id); el.className = 'today-box' + (cls ? ' ' + cls : ''); el.innerHTML = html; };
   if (from && to) {
-    // Compared with the same number of days immediately before the range
-    $('s-users-d').innerHTML = deltaChip(s.users, s.prev.users);
+    box('s-users-today', `${deltaChip(s.users, s.prev.users)}<span class="tb-sub">vs previous period</span>`, 'cmp');
+    box('s-posts-today', `${deltaChip(s.posts, s.prev.posts)}<span class="tb-sub">vs previous period</span>`, 'cmp');
     $('s-reels-d').innerHTML = deltaChip(reels, s.prev.reels);
     $('s-photos-d').innerHTML = deltaChip(s.posts - reels, s.prev.posts - s.prev.reels);
-    $('s-users-c').textContent = 'vs previous period';
-    $('s-posts-c').textContent = 'vs previous period';
   } else if (filtered) {
-    $('s-users-d').innerHTML = $('s-reels-d').innerHTML = $('s-photos-d').innerHTML = '';
-    $('s-users-c').textContent = label;
-    $('s-posts-c').textContent = label;
+    box('s-users-today', ''); box('s-posts-today', '');
+    $('s-reels-d').innerHTML = $('s-photos-d').innerHTML = '';
   } else {
-    const uToday = s.today.users, rToday = s.today.reels, phToday = s.today.posts - s.today.reels;
-    $('s-users-d').innerHTML = `<span class="chip ${uToday ? 'up' : 'flat'}">+${uToday} today</span>`;
-    $('s-reels-d').innerHTML = `<span class="chip ${rToday ? 'up' : 'flat'}">+${rToday} today</span>`;
-    $('s-photos-d').innerHTML = `<span class="chip ${phToday ? 'up' : 'flat'}">+${phToday} today</span>`;
-    $('s-users-c').textContent = '';
-    $('s-posts-c').textContent = '';
+    const uToday = s.today.users, pToday = s.today.posts, rToday = s.today.reels;
+    box('s-users-today', `<b>+${uToday.toLocaleString('en-IN')}</b><small>today</small>`, uToday ? '' : 'flat');
+    box('s-posts-today', `<b>+${pToday.toLocaleString('en-IN')}</b><small>today</small><span class="tb-sub">${rToday} reels · ${pToday - rToday} photos</span>`, pToday ? '' : 'flat');
+    $('s-reels-d').innerHTML = $('s-photos-d').innerHTML = '';
   }
 
   drawSpark('spark-users', days.map(k => spark.signups[k] || 0), DASH_SERIES[0]);
+  if (spark.posts) drawSpark('spark-posts', days.map(k => spark.posts[k] || 0), DASH_SERIES[2]);
+  renderTopStates(from, to, req);
   // Share of users who have posted: people with at least one post in the
   // range, out of everyone signed up by the end of the range
   const pct = s.base ? s.posters / s.base * 100 : 0;
