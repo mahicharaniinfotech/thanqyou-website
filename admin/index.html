@@ -1380,6 +1380,8 @@
               <option value="">Everyone</option>
               <option value="kyc_pending">KYC pending</option>
               <option value="kyc_verified">KYC verified</option>
+              <option value="uninstalled" id="user-filter-uninstalled">Uninstalled the app</option>
+              <option value="inactive" id="user-filter-inactive">Not opened in 30+ days</option>
               <option value="deleted" id="user-filter-deleted">Deleted accounts</option>
             </select>
             <select id="user-country" onchange="onUserCountry()" aria-label="Country" style="background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:7px 10px;color:var(--white);font-family:'DM Sans',sans-serif;font-size:13px;outline:none"><option value="">All countries</option></select>
@@ -1958,7 +1960,7 @@
       <h2>Download users as CSV</h2>
       <button onclick="closeModal('csv-modal')" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
     </div>
-    <p class="cell-sub" style="margin-bottom:12px">Exports the people in the Users list as it's filtered now: dates, search, gender/KYC, country and state. Deleted accounts are never included.</p>
+    <p class="cell-sub" style="margin-bottom:12px" id="csv-scope"></p>
     <div class="csv-presets">
       <button class="action-btn" onclick="csvPreset('whatsapp')">WhatsApp list (name + phone)</button>
       <button class="action-btn" onclick="csvPreset('email')">Email list (name + email)</button>
@@ -4535,7 +4537,7 @@ async function loadUsers() {
   await loadBusinessUids();
   document.getElementById('users-body').innerHTML = '<tr><td colspan="9"><div class="loading"><div class="spinner"></div></div></td></tr>';
   const [data, wallets, kycData] = await Promise.all([
-    query('users', 'select=is_deleted,deleted_at,purged_at,id,firebase_uid,display_name,avatar_url,email,phone,gender,dob,created_at,account_type,platform,app_version,referral_code,referred_by,username,creator_id,ty_id,state,city,region_source,signup_method,country_code,is_online,last_seen_at,last_active_at,is_deleted,banned_at,ban_reason,device_model,os_version&order=created_at.desc'),
+    query('users', 'select=is_deleted,deleted_at,purged_at,id,firebase_uid,display_name,avatar_url,email,phone,gender,dob,created_at,account_type,platform,app_version,referral_code,referred_by,username,creator_id,ty_id,state,city,region_source,signup_method,country_code,is_online,last_seen_at,last_active_at,is_deleted,banned_at,ban_reason,device_model,os_version,fcm_token_invalid_at&order=created_at.desc'),
     query('coin_wallet', 'select=firebase_uid,balance,lifetime_earned,spendable_earned,locked_current'),
     query('user_kyc', 'select=firebase_uid,status')
   ]);
@@ -4552,6 +4554,9 @@ async function loadUsers() {
     _kyc: kycMap[u.firebase_uid] || null
   }));
   document.getElementById('user-filter-deleted').textContent = `Deleted accounts (${usersData.filter(u => u.is_deleted && !u.purged_at).length})`;
+  const live = usersData.filter(u => !u.is_deleted);
+  document.getElementById('user-filter-uninstalled').textContent = `Uninstalled the app (${live.filter(isUninstalled).length})`;
+  document.getElementById('user-filter-inactive').textContent = `Not opened in 30+ days (${live.filter(isInactive30).length})`;
   filterUsers();
 }
 
@@ -4601,6 +4606,23 @@ async function sendThanqyouMessage(btn) {
 }
 
 function filterUsers() { usersCurrentPage = 0; renderUsers(); }
+
+// Uninstalled = our last push to their phone bounced (same rule as App
+// Installs). Inactive = app still installed but not opened in 30+ days.
+// Both list everyone whatever the signup dates, like Deleted accounts.
+const isUninstalled = u => !!u.fcm_token_invalid_at;
+function isInactive30(u) {
+  if (u.fcm_token_invalid_at) return false;
+  const last = u.last_active_at || u.last_seen_at;
+  return !last || Date.now() - new Date(last).getTime() > 30 * 864e5;
+}
+const ALL_DATES_FILTERS = { deleted: 1, uninstalled: 1, inactive: 1 };
+function usersBase(filter) {
+  if (filter === 'deleted') return usersData.filter(u => u.is_deleted && !u.purged_at);
+  if (filter === 'uninstalled') return usersData.filter(u => !u.is_deleted && isUninstalled(u));
+  if (filter === 'inactive') return usersData.filter(u => !u.is_deleted && isInactive30(u));
+  return usersInRange();
+}
 
 // Users in the selected date range (drives the stat cards)
 function usersInRange() {
@@ -4681,11 +4703,11 @@ function getFilteredUsers() {
   const fGender = document.getElementById('uf-gender').value;
   const fHas = document.getElementById('uf-has').value;
   // Deleted accounts: never in the counts, listed here whatever the dates
-  const base = filter === 'deleted' ? usersData.filter(u => u.is_deleted && !u.purged_at) : usersInRange();
+  const base = usersBase(filter);
   return base.filter(u => {
     const matchSearch = !search || plainLower(u.display_name).includes(search) || (u.phone||'').includes(search) || plainLower(u.email).includes(search) || plainLower(socialHandles[u.firebase_uid]).includes(search.replace(/^@/, '')) || plainLower(u.ty_id).includes(search.replace(/\s/g, '')) || plainLower(u.state).includes(search) || plainLower(u.city).includes(search);
     const g = genderOf(u);
-    const matchFilter = !filter || filter === 'deleted'
+    const matchFilter = !filter || ALL_DATES_FILTERS[filter]
       || (filter === 'kyc_pending' && u._kyc && isPendingKYC(u._kyc))
       || (filter === 'kyc_verified' && u._kyc?.status === 'verified');
     const digits = String(u.phone || '').replace(/\D/g, '');
@@ -4701,8 +4723,8 @@ function getFilteredUsers() {
 function renderUsers() {
   const { from, to } = getRange('users');
   const inRange = usersInRange();
-  buildRegionFilters(document.getElementById('user-filter').value === 'deleted'
-    ? usersData.filter(u => u.is_deleted && !u.purged_at) : inRange);
+  const uf = document.getElementById('user-filter').value;
+  buildRegionFilters(ALL_DATES_FILTERS[uf] ? usersBase(uf) : inRange);
   const gc = genderCounts(inRange);
   document.getElementById('users-range-label').textContent = `Showing ${rangeLabel(from, to)}`;
   document.getElementById('u-total').textContent = inRange.length;
@@ -4719,7 +4741,9 @@ function renderUsers() {
   document.getElementById('users-count').textContent = total ? `${start+1}–${Math.min(start+size,total)} of ${total}` : '0 users';
   document.getElementById('users-page-num').textContent = usersCurrentPage + 1;
   if (!page.length) {
-    document.getElementById('users-body').innerHTML = `<tr><td colspan="9"><div class="empty-state"><p>No users signed up ${from || to ? 'in this period' : 'yet'}</p></div></td></tr>`;
+    const ef = document.getElementById('user-filter').value;
+    const msg = ef === 'uninstalled' ? 'Nobody has uninstalled the app' : ef === 'inactive' ? 'Everyone with the app has opened it in the last 30 days' : `No users signed up ${from || to ? 'in this period' : 'yet'}`;
+    document.getElementById('users-body').innerHTML = `<tr><td colspan="9"><div class="empty-state"><p>${msg}</p></div></td></tr>`;
     return;
   }
   document.getElementById('users-body').innerHTML = page.map(u => {
@@ -4735,7 +4759,7 @@ function renderUsers() {
       <td class="gender-only" style="font-size:12px;color:${g==='unspecified'?'var(--grey)':'inherit'}">${GENDER_META[g][0]}</td>
       <td style="font-weight:600;color:var(--green)">${u._wallet ? '₹' + (u._wallet.balance/100).toFixed(2) : '₹0.00'}</td>
       <td>${kycBadge}</td>
-      <td style="font-size:12px;white-space:nowrap">${formatDateTime(u.created_at)}</td>
+      <td style="font-size:12px;white-space:nowrap">${formatDateTime(u.created_at)}${!u.is_deleted && isUninstalled(u) ? `<div class="cell-sub" style="color:var(--red)" title="Our last notification to their phone bounced">Uninstalled ~${formatDate(u.fcm_token_invalid_at)}</div>` : ''}${!u.is_deleted && isInactive30(u) ? `<div class="cell-sub" style="color:#9A5B08">${(u.last_active_at || u.last_seen_at) ? 'Last opened ' + formatDate(u.last_active_at || u.last_seen_at) : 'Never opened'}</div>` : ''}</td>
       <td>
         <div class="user-actions">
           <button class="action-btn" onclick="viewUser('${u.firebase_uid}')">View</button>
@@ -4769,12 +4793,16 @@ const CSV_FIELDS = [
   ['balance', 'Wallet balance (₹)', u => u._wallet ? (u._wallet.balance / 100).toFixed(2) : '0.00'],
   ['joined', 'Joined', u => csvDate(u.created_at)],
   ['last_active', 'Last active', u => csvDate(u.last_active_at || u.last_seen_at)],
+  ['app_status', 'App status', u => isUninstalled(u) ? 'Uninstalled' : isInactive30(u) ? 'Not opened in 30+ days' : 'Using the app'],
+  ['uninstalled_on', 'Uninstalled on (approx.)', u => csvDate(u.fcm_token_invalid_at)],
   ['device', 'Phone model', u => u.device_model || PLATFORM_NAMES[u.platform] || ''],
   ['app_version', 'App version', u => u.app_version || ''],
   ['referral_code', 'Referral code', u => u.referral_code || ''],
   ['signup_method', 'Signed up with', u => u.signup_method ? prettyType(u.signup_method) : ''],
 ];
 const CSV_PRESETS = { whatsapp: ['name', 'phone'], email: ['name', 'email'] };
+// What the CSV window says it exports, per Users filter
+const CSV_SCOPE = { uninstalled: 'everyone who uninstalled the app, any signup date', inactive: "everyone who hasn't opened the app in 30+ days, any signup date" };
 const CSV_KEY = 'tq_admin_csv_fields';
 
 function csvDate(iso) {
@@ -4800,6 +4828,8 @@ function openUsersCsv() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(CSV_KEY) || 'null'); } catch (e) {}
   const on = new Set(Array.isArray(saved) && saved.length ? saved : CSV_PRESETS.whatsapp);
+  const scope = CSV_SCOPE[document.getElementById('user-filter').value];
+  document.getElementById('csv-scope').textContent = scope ? `Exporting ${scope}, with the other filters you've set.` : "Exports the people in the Users list as it's filtered now: dates, search, gender/KYC, country and state. Deleted accounts are never included.";
   document.getElementById('csv-fields').innerHTML = CSV_FIELDS.map(([k, label]) =>
     `<label><input type="checkbox" value="${k}" ${on.has(k) ? 'checked' : ''} onchange="csvSummary()">${escHtml(label)}</label>`).join('');
   csvSummary();
@@ -4858,7 +4888,8 @@ function downloadUsersCsv() {
   const a = document.createElement('a');
   const { from, to } = getRange('users');
   a.href = URL.createObjectURL(blob);
-  a.download = `thanqyou-users-${new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10)}${from || to ? '-filtered' : ''}.csv`;
+  const tag = { uninstalled: '-uninstalled', inactive: '-inactive-30d' }[document.getElementById('user-filter').value] || (from || to ? '-filtered' : '');
+  a.download = `thanqyou-users-${new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10)}${tag}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   closeModal('csv-modal');
