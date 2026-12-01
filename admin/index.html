@@ -333,6 +333,9 @@
   .kpi-gender span { display:inline-flex; align-items:center; gap:5px; }
   .kpi-gender i { width:8px; height:8px; border-radius:50%; display:inline-block; }
   .kpi-gender b { color:var(--white); }
+  /* Business accounts have no gender, so hide every gender control while the
+     Personal/Business toggle is on Business. */
+  body.mode-business .gender-only { display:none !important; }
   .page-head { margin-bottom:18px; }
   .creator-row { display:flex; align-items:center; gap:10px; padding:10px 16px; cursor:pointer; border-bottom:1px solid var(--line); border-left:3px solid transparent; transition:background 0.1s; }
   .creator-row:hover { background:#FBFAF9; }
@@ -1330,8 +1333,8 @@
         </div>
         <div class="mini-stats">
           <div class="mini-stat"><div class="ms-val" id="u-total">—</div><div class="ms-label">Users signed up</div></div>
-          <div class="mini-stat"><div class="ms-val" id="u-male">—</div><div class="ms-label">Male</div></div>
-          <div class="mini-stat"><div class="ms-val" id="u-female">—</div><div class="ms-label">Female</div></div>
+          <div class="mini-stat gender-only"><div class="ms-val" id="u-male">—</div><div class="ms-label">Male</div></div>
+          <div class="mini-stat gender-only"><div class="ms-val" id="u-female">—</div><div class="ms-label">Female</div></div>
           <div class="mini-stat"><div class="ms-val" id="u-kyc-done">—</div><div class="ms-label">KYC verified</div></div>
         </div>
         <div class="table-card">
@@ -1356,12 +1359,12 @@
             <input id="uf-name" placeholder="Name" oninput="filterUsers()" aria-label="Filter by name">
             <input id="uf-phone" placeholder="Mobile number" inputmode="numeric" oninput="filterUsers()" aria-label="Filter by mobile number">
             <input id="uf-email" placeholder="Email" oninput="filterUsers()" aria-label="Filter by email">
-            <select id="uf-gender" onchange="filterUsers()" aria-label="Gender"><option value="">All genders</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other / not specified</option></select>
+            <select id="uf-gender" class="gender-only" onchange="filterUsers()" aria-label="Gender"><option value="">All genders</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other / not specified</option></select>
             <select id="uf-city" onchange="filterUsers()" aria-label="City"><option value="">All cities</option></select>
             <select id="uf-has" onchange="filterUsers()" aria-label="Contact details"><option value="">Any contact details</option><option value="phone">Has mobile number</option><option value="email">Has email</option><option value="both">Has mobile and email</option></select>
             <button class="action-btn" onclick="clearUserFilters()">Clear filters</button>
           </div>
-          <table><thead><tr><th>User</th><th>Email / Mobile</th><th>State / City</th><th>Device</th><th>Gender</th><th>Balance</th><th>KYC</th><th>Joined</th><th>Actions</th></tr></thead>
+          <table><thead><tr><th>User</th><th>Email / Mobile</th><th>State / City</th><th>Device</th><th class="gender-only">Gender</th><th>Balance</th><th>KYC</th><th>Joined</th><th>Actions</th></tr></thead>
           <tbody id="users-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
           <div class="pagination"><span id="users-count">Loading...</span><div class="pag-btns"><label class="per-page">Show <select id="users-per-page" onchange="setUsersPerPage(this.value)"><option value="20">20</option><option value="40">40</option><option value="60">60</option><option value="80">80</option><option value="100">100</option><option value="all">All</option></select> per page</label><button class="pag-btn" onclick="usersPage(-1)">← Prev</button><button class="pag-btn active" id="users-page-num">1</button><button class="pag-btn" onclick="usersPage(1)">Next →</button></div></div>
         </div>
@@ -1775,6 +1778,7 @@
               <select id="official-target"><option value="active">Active users (last 7 days)</option><option value="all">All users</option></select>
             </div>
           </div>
+          <p class="cell-sub" id="official-scope-note" style="margin:-4px 0 10px"></p>
           <button class="btn btn-red" id="official-send-btn" onclick="sendOfficialToMany()">Send to ThanQYou chats</button>
         </div>
         <div class="notif-form">
@@ -4600,7 +4604,7 @@ function renderUsers() {
       <td style="font-size:12px">${escHtml(u.email||'—')}${!u.is_deleted ? `<div class="cell-sub" style="white-space:nowrap">${escHtml(u.phone||'No mobile')}</div>` : ''}${u.is_deleted ? `<div class="cell-sub">${escHtml(u.phone||'No phone')}</div><div class="cell-sub">Deleted ${formatDateTime(u.deleted_at)}</div><div class="cell-sub" style="color:var(--red)" title="Promised on the Delete Account page. Do not contact deleted accounts">Data removed ${formatDate(new Date(new Date(u.deleted_at).getTime() + 30 * 864e5).toISOString())}</div>` : ''}</td>
       <td style="font-size:12px">${regionCell(u)}</td>
       <td style="font-size:12px">${deviceCell(u)}</td>
-      <td style="font-size:12px;color:${g==='unspecified'?'var(--grey)':'inherit'}">${GENDER_META[g][0]}</td>
+      <td class="gender-only" style="font-size:12px;color:${g==='unspecified'?'var(--grey)':'inherit'}">${GENDER_META[g][0]}</td>
       <td style="font-weight:600;color:var(--green)">${u._wallet ? '₹' + (u._wallet.balance/100).toFixed(2) : '₹0.00'}</td>
       <td>${kycBadge}</td>
       <td style="font-size:12px;white-space:nowrap">${formatDateTime(u.created_at)}</td>
@@ -5070,8 +5074,8 @@ async function viewUser(uid) {
       <div class="detail-field"><div class="df-label">Firebase UID</div><div class="df-value" style="font-size:11px;font-family:'DM Mono',monospace">${uid}</div></div>
       <div class="detail-field"><div class="df-label">Phone</div><div class="df-value">${escHtml(user.phone||'—')}</div></div>
       <div class="detail-field"><div class="df-label">Email</div><div class="df-value">${escHtml(user.email||'—')}</div></div>
-      <div class="detail-field"><div class="df-label">Gender</div><div class="df-value">${escHtml(user.gender||'—')}</div></div>
-      <div class="detail-field"><div class="df-label">Date of Birth</div><div class="df-value">${escHtml(user.dob||'—')}</div></div>
+      ${user.account_type === 'business' ? '' : `<div class="detail-field"><div class="df-label">Gender</div><div class="df-value">${escHtml(user.gender||'—')}</div></div>`}
+      ${user.account_type === 'business' ? '' : `<div class="detail-field"><div class="df-label">Date of Birth</div><div class="df-value">${escHtml(user.dob||'—')}</div></div>`}
       <div class="detail-field"><div class="df-label">Device</div><div class="df-value">${escHtml(user.device_model || PLATFORM_NAMES[user.platform] || '—')}${user.os_version ? `<div class="cell-sub">${escHtml(user.os_version)}${user.app_version ? ' · app ' + escHtml(user.app_version) : ''}</div>` : ''}</div></div>
       ${user.banned_at ? `<div class="detail-field" style="grid-column:1/-1"><div class="df-label">Suspended</div><div class="df-value" style="color:var(--red)">${formatDateTime(user.banned_at)} · ${escHtml(user.ban_reason||'')}</div></div>` : ''}
       <div class="detail-field"><div class="df-label">State</div><div class="df-value">${escHtml(user.state||'—')}</div></div>
@@ -5619,6 +5623,8 @@ async function onNotifTargetChange() {
   if (note) note.textContent = single
     ? 'Goes to the one person you pick, whatever their account type.'
     : `Audience limited to ${scopeLabel} (the toggle at the top of the panel).`;
+  const offNote = document.getElementById('official-scope-note');
+  if (offNote) offNote.textContent = `Reaches ${scopeLabel} only (the toggle at the top of the panel).`;
   if (!single || notifUsers) return;
   document.getElementById('notif-user-results').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
   document.getElementById('notif-user-results').classList.add('open');
@@ -5640,7 +5646,8 @@ function renderNotifUserResults() {
   const box = document.getElementById('notif-user-results');
   if (!notifUsers) return;
   const q = plainLower(document.getElementById('notif-user-search').value).trim().replace(/^@/, '');
-  const rows = notifUsers.filter(u => !q || [u.display_name, u.email, u.phone, socialHandles[u.firebase_uid]].some(v => plainLower(v).includes(q))).slice(0, 20);
+  // Only offer users on the side the Personal/Business toggle is on.
+  const rows = notifUsers.filter(u => rowMatchesMode(u) && (!q || [u.display_name, u.email, u.phone, socialHandles[u.firebase_uid]].some(v => plainLower(v).includes(q)))).slice(0, 20);
   box.classList.toggle('open', !notifPicked || !!q);
   if (!rows.length) { box.innerHTML = '<div class="empty-state" style="padding:14px"><p>No users match</p></div>'; return; }
   box.innerHTML = (q ? '' : '<div class="cell-sub" style="padding:8px 12px 2px">Recently active, type to search</div>') + rows.map(u => {
@@ -5675,12 +5682,13 @@ async function sendOfficialToMany() {
   const text = document.getElementById('official-text').value.trim();
   const target = document.getElementById('official-target').value;
   if (!text) { showToast('Write the message first', 'error'); return; }
-  const who = target === 'all' ? 'ALL users' : 'users active in the last 7 days';
+  const scopeLabel = accountMode === 'business' ? 'Business accounts' : 'Personal accounts';
+  const who = `${target === 'all' ? 'ALL users' : 'users active in the last 7 days'} · ${scopeLabel}`;
   if (!confirm(`Send this to ${who} in their ThanQYou chat?\n\nEveryone also gets a push. This can't be undone.`)) return;
   const btn = document.getElementById('official-send-btn');
   btn.disabled = true; btn.textContent = 'Sending…';
   try {
-    const d = await rpc('admin_send_official_message', { p_target: target, p_firebase_uid: null, p_text: text });
+    const d = await rpc('admin_send_official_message', { p_target: target, p_firebase_uid: null, p_text: text, p_account_type: accountMode });
     showToast(`Sent to ${fmtNum(d && d.sent)} users' ThanQYou chats`, 'success');
     document.getElementById('official-text').value = '';
   } catch (e) {
