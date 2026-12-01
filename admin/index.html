@@ -952,7 +952,7 @@
         <span class="gs-more">▾</span>
       </button>
       <div class="mode-switch" role="radiogroup" aria-label="Account type">
-        <label><input type="radio" name="acct-mode" value="individual" checked onchange="setAccountMode(this.value)"><span>Individual</span></label>
+        <label><input type="radio" name="acct-mode" value="individual" checked onchange="setAccountMode(this.value)"><span>Personal</span></label>
         <label><input type="radio" name="acct-mode" value="business" onchange="setAccountMode(this.value)"><span>Business</span></label>
       </div>
       <div class="topbar-actions">
@@ -1268,6 +1268,7 @@
         </div>
         <div class="section-bar">
           <h3>Store downloads</h3>
+          <span class="cell-sub" id="apps-store-scope"></span>
           <span class="cell-sub" id="apps-sync-line"></span>
           <button class="btn btn-ghost" id="apps-sync-btn" onclick="syncStores(true)">Sync now</button>
         </div>
@@ -1286,7 +1287,7 @@
           <div class="chart-box" style="height:240px"><canvas id="ap-chart" role="img" aria-label="Daily downloads by store"></canvas></div>
         </div>
 
-        <div class="section-bar"><h3>Registered users</h3></div>
+        <div class="section-bar"><h3>Registered users</h3><span class="cell-sub" id="apps-users-scope"></span></div>
         <div class="mini-stats metrics-kpis" id="apps-user-kpis">
           <div class="mini-stat"><div class="ms-val" id="ap-users">—</div><div class="ms-label">Total users</div></div>
           <div class="mini-stat"><div class="ms-val" id="ap-android">—</div><div class="ms-label">Android users</div></div>
@@ -1297,7 +1298,7 @@
           <button class="mini-stat ap-deleted-card" onclick="openDeletedAccounts()" title="See every deleted account"><div class="ms-val" id="ap-deleted">—</div><div class="ms-label">Deleted accounts ›</div></button>
         </div>
 
-        <div class="section-bar"><h3>Who is using the app</h3></div>
+        <div class="section-bar"><h3>Who is using the app</h3><span class="cell-sub" id="apps-active-scope"></span></div>
         <div class="stats-grid">
           <div class="stat-card"><div class="kpi-top"><div><div class="stat-label">Online right now</div><div class="stat-value" id="ap-online">—</div></div><div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/></svg></div></div><div class="kpi-foot"><span class="stat-change" id="ap-online-c"></span></div></div>
           <div class="stat-card"><div class="kpi-top"><div><div class="stat-label" title="The 24 hours up to now, not a calendar day like DAU">Active in last 24 hours (rolling)</div><div class="stat-value" id="ap-a24">—</div></div><div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/></svg></div></div><div class="kpi-foot"><span class="stat-change" id="ap-a24-c"></span></div></div>
@@ -1793,6 +1794,7 @@
               </select>
             </div>
           </div>
+          <p class="cell-sub" id="notif-scope-note" style="margin:-4px 0 4px"></p>
           <div class="form-group" id="notif-user-group" style="display:none">
             <label>User</label>
             <div id="notif-user-picked"></div>
@@ -2419,7 +2421,7 @@ async function loadInstalls() {
   const { from, to } = getRange('apps');
   document.getElementById('apps-range-label').textContent = `Store downloads for ${rangeLabel(from, to)} · user activity as of now`;
   try {
-    [appsData, appsOnline] = await Promise.all([rpc('admin_app_overview', rangeToTs('apps')), rpc('admin_online_users', {})]);
+    [appsData, appsOnline] = await Promise.all([rpc('admin_app_overview', { ...rangeToTs('apps'), p_account_type: accountMode }), rpc('admin_online_users', {})]);
   } catch (e) {
     document.getElementById('apps-store-setup').innerHTML = `<div class="setup-card">Couldn't load app stats: ${escHtml(e.message)}</div>`;
     return;
@@ -2434,7 +2436,9 @@ async function loadInstalls() {
 // purge-deleted-accounts (purged_at), after which only "Deleted user" remains.
 let deletedAccounts = [];
 async function loadDeletedCount() {
-  deletedAccounts = await query('users', 'select=firebase_uid,display_name,phone,email,account_type,created_at,deleted_at,purged_at&is_deleted=eq.true&order=deleted_at.desc');
+  const rows = await query('users', 'select=firebase_uid,display_name,phone,email,account_type,created_at,deleted_at,purged_at&is_deleted=eq.true&order=deleted_at.desc');
+  // Only the deleted accounts of the side the mode toggle is on.
+  deletedAccounts = (rows || []).filter(rowMatchesMode);
   document.getElementById('ap-deleted').textContent = fmtNum(deletedAccounts.length);
 }
 
@@ -2478,7 +2482,7 @@ async function syncStores(manual) {
     appsSyncing = false; btn.disabled = false; btn.textContent = 'Sync now';
   }
   // Refresh the figures without triggering another automatic sync
-  try { appsData = await rpc('admin_app_overview', rangeToTs('apps')); renderInstalls(); } catch (_) {}
+  try { appsData = await rpc('admin_app_overview', { ...rangeToTs('apps'), p_account_type: accountMode }); renderInstalls(); } catch (_) {}
 }
 
 function storeSetupHtml(sync) {
@@ -2495,6 +2499,15 @@ function renderInstalls() {
   const d = appsData || {}, u = d.users || {}, st = d.store || {}, sync = d.sync || {};
   const gp = st.google_play || {}, as = st.app_store || {};
   const $ = id => document.getElementById(id);
+  // Account-type scope. User-level sections (Registered users, Deleted,
+  // Who is using the app) are filtered to the selected type server-side
+  // (admin_app_overview p_account_type) and client-side (lists below).
+  // Store downloads/installs come from Google Play / App Store, which
+  // report device totals with no account type, so they stay app-wide.
+  const scopeNoun = accountMode === 'business' ? 'Business accounts' : 'Personal accounts';
+  $('apps-store-scope').textContent = 'App-wide · not split by account type';
+  $('apps-users-scope').textContent = scopeNoun + ' only';
+  $('apps-active-scope').textContent = scopeNoun + ' only';
   const gpOn = !!(sync.google_play && sync.google_play.configured), asOn = !!(sync.app_store && sync.app_store.configured);
   const syncedAt = [sync.google_play, sync.app_store].map(x => x && x.last_success_at).filter(Boolean).sort().pop();
   $('apps-sync-line').textContent = syncedAt ? `Last synced ${timeAgo(syncedAt)}` : 'Not synced yet';
@@ -2556,15 +2569,17 @@ function renderInstalls() {
 
 function renderOnlineUsers() {
   const q = plainLower(document.getElementById('ap-online-search').value).replace(/^@/, '');
-  const rows = (appsOnline || []).filter(r => !q || plainLower(r.display_name).includes(q) || plainLower(r.handle).includes(q));
-  document.getElementById('ap-online-title').textContent = `Online right now (${fmtNum((appsOnline || []).length)})`;
+  // Only the online people on the side the mode toggle is on.
+  const base = (appsOnline || []).filter(rowMatchesMode);
+  const rows = base.filter(r => !q || plainLower(r.display_name).includes(q) || plainLower(r.handle).includes(q));
+  document.getElementById('ap-online-title').textContent = `Online right now (${fmtNum(base.length)})`;
   const body = document.getElementById('ap-online-body');
   if (!rows.length) { body.innerHTML = `<tr><td colspan="5"><div class="empty-cta"><b>${q ? 'No matches' : 'Nobody has the app open right now'}</b>${q ? 'Try another search.' : 'This list updates every time you refresh.'}</div></td></tr>`; return; }
   body.innerHTML = rows.map(r => `<tr>
     <td><div class="avatar-cell">${avatarHtml(r.firebase_uid, r.display_name)}<div><div style="font-weight:600">${escHtml(r.display_name || '—')}</div><div class="cell-sub">${r.handle ? '@' + escHtml(r.handle) : 'No social profile'}</div></div></div></td>
     <td>${r.platform ? badge(PLATFORM_BADGE, r.platform) : '<span class="badge badge-grey">Unknown</span>'}</td>
     <td style="font-size:12px">${escHtml(r.app_version || 'older build')}</td>
-    <td>${r.account_type === 'business' ? '<span class="badge badge-purple">Business</span>' : '<span class="badge badge-grey">Individual</span>'}</td>
+    <td>${r.account_type === 'business' ? '<span class="badge badge-purple">Business</span>' : '<span class="badge badge-grey">Personal</span>'}</td>
     <td style="font-size:12px;white-space:nowrap">${timeAgo(r.last_seen_at)}</td>
   </tr>`).join('');
 }
@@ -2584,6 +2599,10 @@ function onlyIndividualPosts(rows) { return (rows || []).filter(p => !businessUi
 // Shared pages (Users, Content) show whichever side the mode toggle is on
 function usersForMode(rows) { return accountMode === 'business' ? (rows || []).filter(u => u.account_type === 'business' || businessUids.has(u.firebase_uid)) : onlyIndividualUsers(rows); }
 function postsForMode(rows) { return accountMode === 'business' ? (rows || []).filter(p => businessUids.has(p.firebase_uid)) : onlyIndividualPosts(rows); }
+// Single row carrying account_type (online list, deleted list): does it
+// belong to the side the mode toggle is on?
+function rowIsBusiness(r) { return !!r && (r.account_type === 'business' || businessUids.has(r.firebase_uid)); }
+function rowMatchesMode(r) { return accountMode === 'business' ? rowIsBusiness(r) : !rowIsBusiness(r); }
 
 function setAccountMode(mode) {
   accountMode = mode;
@@ -3171,7 +3190,7 @@ async function loadMetrics() {
   await ensureAvatars();
   loadFeedCoverage();
   const { from, to } = getRange('metrics');
-  document.getElementById('metrics-range-label').textContent = `${accountMode === 'business' ? 'Business accounts' : 'Individual accounts'} · ${rangeLabel(from, to)}`;
+  document.getElementById('metrics-range-label').textContent = `${accountMode === 'business' ? 'Business accounts' : 'Personal accounts'} · ${rangeLabel(from, to)}`;
   document.querySelector('#page-metrics .dash-head h2').textContent = accountMode === 'business' ? 'Business reels & reach' : 'Reach metrics';
   document.querySelector('#metrics-tabs [data-tab="users"]').textContent = accountMode === 'business' ? 'Businesses' : 'Users';
   const loading = '<tr><td colspan="11"><div class="loading"><div class="spinner"></div> Loading...</div></td></tr>';
@@ -5593,6 +5612,13 @@ function notifPushStatus(u) {
 async function onNotifTargetChange() {
   const single = document.getElementById('notif-target').value === 'user';
   document.getElementById('notif-user-group').style.display = single ? '' : 'none';
+  // Make the account-type scope explicit: a broadcast only reaches the
+  // side the top toggle is on; a single-user send ignores the toggle.
+  const scopeLabel = accountMode === 'business' ? 'Business accounts' : 'Personal accounts';
+  const note = document.getElementById('notif-scope-note');
+  if (note) note.textContent = single
+    ? 'Goes to the one person you pick, whatever their account type.'
+    : `Audience limited to ${scopeLabel} (the toggle at the top of the panel).`;
   if (!single || notifUsers) return;
   document.getElementById('notif-user-results').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
   document.getElementById('notif-user-results').classList.add('open');
@@ -5671,7 +5697,8 @@ async function sendNotification() {
   if (!title || !body) { showToast('Please fill title and message', 'error'); return; }
   const single = target === 'user';
   if (single && !notifPicked) { showToast('Choose the user to send to', 'error'); return; }
-  const who = single ? (notifPicked.display_name || 'this user') : NOTIF_TARGETS[target];
+  const scopeLabel = accountMode === 'business' ? 'Business accounts' : 'Personal accounts';
+  const who = single ? (notifPicked.display_name || 'this user') : `${NOTIF_TARGETS[target]} · ${scopeLabel}`;
   if (!confirm(`Send "${title}" to ${who}?\n\nThis pushes to ${single ? 'their phone' : "users' phones"} immediately and cannot be undone.`)) return;
   const btn = document.getElementById('notif-send-btn');
   btn.disabled = true; btn.textContent = 'Sending…';
@@ -5679,7 +5706,7 @@ async function sendNotification() {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-proxy/edge/admin-broadcast-notification`, {
       method: 'POST',
       headers: { 'x-admin-session': sessionToken, 'Content-Type': 'application/json' },
-      body: JSON.stringify(single ? { title, body, target, firebase_uid: notifPicked.firebase_uid } : { title, body, target })
+      body: JSON.stringify(single ? { title, body, target, firebase_uid: notifPicked.firebase_uid } : { title, body, target, scope: accountMode })
     });
     const d = await res.json().catch(() => ({}));
     if (!res.ok || d.error) throw new Error(d.error || `HTTP ${res.status}`);
@@ -5733,6 +5760,7 @@ async function loadNotifications() {
     <td style="font-size:12px;max-width:260px">${notifResult(n)}</td>
     <td style="font-size:12px;white-space:nowrap">${formatDateTime(n.created_at)}</td>
   </tr>`).join('');
+  onNotifTargetChange(); // refresh the audience-scope note for the current mode
 }
 
 // ── REALTIME ─────────────────────────────────────────
