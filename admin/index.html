@@ -2038,8 +2038,9 @@
       <h2 id="gone-title">Accounts that uninstalled</h2>
       <button onclick="closeModal('gone-modal')" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
     </div>
-    <p class="cell-sub" style="margin-bottom:12px">A push to these phones bounced - the app was uninstalled or the person logged out. They still have an account; if they reinstall and open the app it rejoins the installed list automatically.</p>
-    <div style="overflow-x:auto;max-height:60vh"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Uninstalled</th></tr></thead><tbody id="gone-body"></tbody></table></div>
+    <p class="cell-sub" style="margin-bottom:12px">A push to these phones bounced - the app was uninstalled or the person logged out. The date is when we detected it. They still have an account; if they reinstall and open the app it rejoins the installed list automatically.</p>
+    <div id="gone-summary"></div>
+    <div style="overflow-x:auto;max-height:52vh"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Uninstalled</th></tr></thead><tbody id="gone-body"></tbody></table></div>
   </div>
 </div>
 <div class="modal-overlay" id="upload-modal" onclick="if(event.target===this)closeUpload()">
@@ -2562,6 +2563,37 @@ async function openUninstalledAccounts() {
   rows = (rows || []).filter(rowMatchesMode);
   const noun = accountMode === 'business' ? 'business' : 'personal';
   document.getElementById('gone-title').textContent = `${accountMode === 'business' ? 'Business' : 'Personal'} accounts that uninstalled (${fmtNum(rows.length)})`;
+
+  // Daily uninstall trend, from when each bounce was detected (fcm_token_invalid_at).
+  const dayMs = 864e5, now = Date.now();
+  const startToday = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
+  const dayKey = ts => new Date(new Date(ts).setHours(0, 0, 0, 0)).getTime();
+  const byDay = {};
+  rows.forEach(u => { if (u.fcm_token_invalid_at) { const k = dayKey(u.fcm_token_invalid_at); byDay[k] = (byDay[k] || 0) + 1; } });
+  const inLast = d => rows.filter(u => u.fcm_token_invalid_at && (now - new Date(u.fcm_token_invalid_at).getTime()) < d * dayMs).length;
+  const tile = (v, l) => `<div class="mini-stat"><div class="ms-val">${fmtNum(v)}</div><div class="ms-label">${l}</div></div>`;
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const k = startToday - i * dayMs; days.push([k, byDay[k] || 0]); }
+  const maxD = Math.max(1, ...days.map(d => d[1]));
+  const bars = days.map(([k, c]) => {
+    const lbl = new Date(k).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const h = Math.round((c / maxD) * 70);
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0" title="${lbl}: ${c} uninstalled">
+      <div style="font-size:10px;color:var(--grey);font-weight:600">${c || ''}</div>
+      <div style="width:70%;height:${h}px;min-height:${c ? 3 : 0}px;background:var(--orange);border-radius:3px 3px 0 0"></div>
+      <div style="font-size:9px;color:var(--grey);white-space:nowrap">${lbl.split(' ')[0]}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('gone-summary').innerHTML = `
+    <div class="mini-stats" style="margin-bottom:12px">
+      ${tile(byDay[startToday] || 0, 'Today')}
+      ${tile(byDay[startToday - dayMs] || 0, 'Yesterday')}
+      ${tile(inLast(7), 'Last 7 days')}
+      ${tile(inLast(30), 'Last 30 days')}
+    </div>
+    <div style="font-size:12px;color:var(--grey);font-weight:600;margin-bottom:6px">Uninstalls per day (last 14 days)</div>
+    <div style="display:flex;align-items:flex-end;gap:4px;height:92px;padding:4px 2px 0;border-bottom:1px solid var(--line);margin-bottom:14px">${bars}</div>`;
+
   body.innerHTML = rows.length ? rows.map(u => `<tr>
     <td><div class="avatar-cell">${avatarHtml(u.firebase_uid, u.display_name)}<div><div style="font-weight:600">${escHtml(u.display_name || '—')}${u.account_type === 'business' ? ' <span class="badge badge-purple">Business</span>' : ''}</div>${socialHandleLine(u.firebase_uid)}</div></div></td>
     <td style="font-size:12px;white-space:nowrap">${escHtml(u.phone || '—')}</td>
