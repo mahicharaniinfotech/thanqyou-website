@@ -2584,6 +2584,22 @@ async function openUninstalledAccounts() {
       <div style="font-size:9px;color:var(--grey);white-space:nowrap">${lbl.split(' ')[0]}</div>
     </div>`;
   }).join('');
+  // Retention signals: which app version, and how long after signup they left.
+  const byVer = {};
+  rows.forEach(u => { const v = u.app_version || 'Older build'; byVer[v] = (byVer[v] || 0) + 1; });
+  const verRows = Object.entries(byVer).sort((a, b) => b[1] - a[1]).slice(0, 8)
+    .map(([v, c]) => breakdownRow(escHtml(v), c, rows.length, '#F15A24')).join('');
+  const buckets = [['Same day', 0], ['Day 1', 0], ['2–7 days', 0], ['8–30 days', 0], ['30+ days', 0]];
+  let unknownDays = 0;
+  rows.forEach(u => {
+    if (!u.created_at || !u.fcm_token_invalid_at) { unknownDays++; return; }
+    const d = Math.floor((new Date(u.fcm_token_invalid_at).getTime() - new Date(u.created_at).getTime()) / dayMs);
+    const i = d <= 0 ? 0 : d === 1 ? 1 : d <= 7 ? 2 : d <= 30 ? 3 : 4;
+    buckets[i][1]++;
+  });
+  const daysRows = buckets.filter(b => b[1] > 0).map(([l, c]) => breakdownRow(l, c, rows.length, '#15616D')).join('')
+    + (unknownDays ? breakdownRow('Unknown', unknownDays, rows.length, '#8A8591') : '');
+
   document.getElementById('gone-summary').innerHTML = `
     <div class="mini-stats" style="margin-bottom:12px">
       ${tile(byDay[startToday] || 0, 'Today')}
@@ -2592,7 +2608,17 @@ async function openUninstalledAccounts() {
       ${tile(inLast(30), 'Last 30 days')}
     </div>
     <div style="font-size:12px;color:var(--grey);font-weight:600;margin-bottom:6px">Uninstalls per day (last 14 days)</div>
-    <div style="display:flex;align-items:flex-end;gap:4px;height:92px;padding:4px 2px 0;border-bottom:1px solid var(--line);margin-bottom:14px">${bars}</div>`;
+    <div style="display:flex;align-items:flex-end;gap:4px;height:92px;padding:4px 2px 0;border-bottom:1px solid var(--line);margin-bottom:14px">${bars}</div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:10px">
+      <div style="flex:1;min-width:230px">
+        <div style="font-size:12px;color:var(--grey);font-weight:600;margin-bottom:6px">Uninstalls by app version</div>
+        ${verRows || '<div class="cell-sub">No data</div>'}
+      </div>
+      <div style="flex:1;min-width:230px">
+        <div style="font-size:12px;color:var(--grey);font-weight:600;margin-bottom:6px">When they left (days after signup)</div>
+        ${daysRows || '<div class="cell-sub">No data</div>'}
+      </div>
+    </div>`;
 
   body.innerHTML = rows.length ? rows.map(u => `<tr>
     <td><div class="avatar-cell">${avatarHtml(u.firebase_uid, u.display_name)}<div><div style="font-weight:600">${escHtml(u.display_name || '—')}${u.account_type === 'business' ? ' <span class="badge badge-purple">Business</span>' : ''}</div>${socialHandleLine(u.firebase_uid)}</div></div></td>
