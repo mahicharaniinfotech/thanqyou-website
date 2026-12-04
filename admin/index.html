@@ -16,17 +16,17 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@400;500&display=swap');
   :root {
-    /* Peacock-green brand accent */
-    --red: #0F7A6B; --red-light: #14A08B; --red-dim: rgba(15,122,107,0.08); --red-soft: #E3F4F0;
+    /* Brand teal accent (from the app logo) */
+    --red: #15616D; --red-light: #1C7E8E; --red-dim: rgba(21,97,109,0.08); --red-soft: #E4F0F1;
     /* Light theme surfaces. Names are historical: --dark* are surfaces, --white is ink */
     --dark: #F5F4F2; --dark2: #FFFFFF; --dark3: #F1EEEC; --dark4: #E4DFDC;
     --white: #1F1A19; --grey: #7A726D; --grey2: #5E5752; --grey3: #EEEAE7;
     --line: #ECE8E5;
-    --green: #1E8E4E; --orange: #C77712; --blue: #3E6FD6; --purple: #7A4BC7;
+    --green: #1E8E4E; --orange: #F15A24; --blue: #3E6FD6; --purple: #7A4BC7;
     --sidebar-w: 240px;
-    --sb-bg: #0B1614; --sb-bg2: #12241F; --sb-ink: #EBF4F1; --sb-muted: #93ACA5; --sb-accent: #19A98F;
-    /* Single accent for every sidebar section - no rainbow, one brand colour */
-    --sec-1: #19A98F; --sec-2: #19A98F; --sec-3: #19A98F; --sec-4: #19A98F; --sec-5: #19A98F; --sec-6: #19A98F; --sec-biz: #19A98F;
+    --sb-bg: #0A2A30; --sb-bg2: #10363D; --sb-ink: #EAF4F3; --sb-muted: #8FB0AC; --sb-accent: #F15A24;
+    /* Single accent for every sidebar section - brand orange on deep teal */
+    --sec-1: #F15A24; --sec-2: #F15A24; --sec-3: #F15A24; --sec-4: #F15A24; --sec-5: #F15A24; --sec-6: #F15A24; --sec-biz: #F15A24;
     --shadow-lg: 0 18px 44px rgba(31,26,25,0.10), 0 4px 12px rgba(31,26,25,0.05);
     --on-accent: #FFFFFF; /* text on --red/colored backgrounds - always white */
     --radius: 14px;
@@ -1070,7 +1070,7 @@
           <div class="chart-card">
             <div class="chart-head">
               <div><h3>Signups &amp; posts</h3><p id="trend-sub">Daily</p></div>
-              <div class="chart-legend"><span><i style="background:#0F7A6B"></i>Signups</span><span><i style="background:#8A8591"></i>Posts</span></div>
+              <div class="chart-legend"><span><i style="background:#15616D"></i>Signups</span><span><i style="background:#8A8591"></i>Posts</span></div>
             </div>
             <div class="dash-filter chart-range" data-range="trend" data-default="14d" data-presets="trend"></div>
             <div class="chart-box"><canvas id="signupChart" role="img" aria-label="Daily signups and posts"></canvas></div>
@@ -3761,7 +3761,7 @@ function refreshSignupTime() {
 // Categorical order validated for colour-blind separation; slot 1 is the brand-adjacent rose
 // Brand magenta first, then a neutral slate, then magenta tints - keeps every
 // multi-series chart on one hue instead of a rainbow.
-const DASH_SERIES = ['#0F7A6B','#8A8591','#16A085','#0A4A42','#7FC9BC','#4E9E90'];
+const DASH_SERIES = ['#15616D','#8A8591','#16A085','#0A4A42','#7FC9BC','#4E9E90'];
 const DASH_OTHER = '#b9b2ad';
 const DASH_STATUS = { verified:'#0ca30c', pending:'#fab219', rejected:'#d03b3b', notStarted:'#d8d2cf' };
 
