@@ -2053,6 +2053,32 @@
   </div>
 </div>
 
+<!-- NAME CORRECTION: set name/DOB/gender as per the Aadhaar -->
+<div class="modal-overlay" id="namecorr-modal" onclick="if(event.target===this)closeModal('namecorr-modal')">
+  <div class="modal" style="width:460px;max-width:100%">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <h2>Set details as per Aadhaar</h2>
+      <button onclick="closeModal('namecorr-modal')" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
+    </div>
+    <p class="cell-sub" style="margin-bottom:14px">Read the uploaded Aadhaar and enter the details exactly as printed for <b id="nc-user"></b>. These replace the user's name, date of birth and gender in the app immediately.</p>
+    <label style="display:block;font-size:12px;color:var(--grey);margin-bottom:4px">Full name (as per Aadhaar)</label>
+    <input type="text" id="nc-name" placeholder="Name exactly as on the Aadhaar" style="width:100%;background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:10px 14px;color:var(--white);font-size:14px;margin-bottom:12px;box-sizing:border-box">
+    <label style="display:block;font-size:12px;color:var(--grey);margin-bottom:4px">Date of birth</label>
+    <input type="date" id="nc-dob" style="width:100%;background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:10px 14px;color:var(--white);font-size:14px;margin-bottom:12px;box-sizing:border-box">
+    <label style="display:block;font-size:12px;color:var(--grey);margin-bottom:4px">Gender</label>
+    <select id="nc-gender" style="width:100%;background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:10px 14px;color:var(--white);font-size:14px;margin-bottom:18px;box-sizing:border-box">
+      <option value="">Select…</option>
+      <option value="Male">Male</option>
+      <option value="Female">Female</option>
+      <option value="Other">Other</option>
+    </select>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="action-btn" onclick="closeModal('namecorr-modal')">Cancel</button>
+      <button class="action-btn success" id="nc-submit" onclick="submitNameCorr()">Approve &amp; update</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="user-modal">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
@@ -5661,7 +5687,7 @@ async function loadNameCorrections() {
   document.getElementById('nc-body').innerHTML = '<tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>';
   await loadSocialHandles();
   nameCorrData = await query('aadhaar_name_corrections',
-    'select=id,firebase_uid,claimed_name,claimed_dob,status,rejection_reason,approved_name,approved_dob,created_at,reviewed_at&order=created_at.desc') || [];
+    'select=id,firebase_uid,claimed_name,claimed_dob,claimed_gender,status,rejection_reason,approved_name,approved_dob,approved_gender,created_at,reviewed_at&order=created_at.desc') || [];
   const pend = nameCorrData.filter(r => r.status === 'pending').length;
   document.getElementById('nc-pending').textContent = pend;
   document.getElementById('nc-approved').textContent = nameCorrData.filter(r => r.status === 'approved').length;
@@ -5677,12 +5703,12 @@ function renderNameCorr() {
   document.getElementById('nc-body').innerHTML = rows.map(r => `<tr>
     <td><div class="avatar-cell">${avatarHtml(r.firebase_uid, ncUserName(r))}<div><div style="font-weight:600">${escHtml(ncUserName(r))}</div>${socialHandleLine(r.firebase_uid)}</div></div></td>
     <td style="font-size:13px">${escHtml(ncUserName(r))}</td>
-    <td style="font-size:12px">${escHtml(r.claimed_name || '—')}${r.claimed_dob ? `<div class="cell-sub">${escHtml(r.claimed_dob)}</div>` : ''}</td>
+    <td style="font-size:12px">${escHtml(r.claimed_name || '—')}${(r.claimed_dob || r.claimed_gender) ? `<div class="cell-sub">${[r.claimed_dob, r.claimed_gender].filter(Boolean).map(escHtml).join(' · ')}</div>` : ''}</td>
     <td>${r.status === 'pending' ? `<button class="action-btn" onclick="viewNameCorrDoc('${r.id}')">View front/back</button>` : '<span class="cell-sub">deleted after review</span>'}</td>
     <td style="font-size:12px;white-space:nowrap">${formatDateTime(r.created_at)}</td>
     <td>${r.status === 'pending'
       ? `<div style="display:flex;gap:6px"><button class="action-btn success" onclick="approveNameCorr('${r.id}')">Approve…</button><button class="action-btn danger" onclick="rejectNameCorr('${r.id}')">Reject</button></div>`
-      : `<span class="badge ${r.status === 'approved' ? 'badge-green' : 'badge-red'}">${escHtml(r.status)}</span>${r.status === 'approved' && r.approved_name ? `<div class="cell-sub">${escHtml(r.approved_name)} · ${escHtml(r.approved_dob || '')}</div>` : ''}${r.status === 'rejected' && r.rejection_reason ? `<div class="cell-sub">${escHtml(r.rejection_reason)}</div>` : ''}`}</td>
+      : `<span class="badge ${r.status === 'approved' ? 'badge-green' : 'badge-red'}">${escHtml(r.status)}</span>${r.status === 'approved' && r.approved_name ? `<div class="cell-sub">${[r.approved_name, r.approved_dob, r.approved_gender].filter(Boolean).map(escHtml).join(' · ')}</div>` : ''}${r.status === 'rejected' && r.rejection_reason ? `<div class="cell-sub">${escHtml(r.rejection_reason)}</div>` : ''}`}</td>
   </tr>`).join('');
 }
 async function ncReview(body) {
@@ -5704,17 +5730,35 @@ async function viewNameCorrDoc(id) {
     if (tab) { tab.document.write(html); tab.document.close(); }
   } catch (e) { if (tab) tab.close(); showToast('Could not load document: ' + e.message, 'error'); }
 }
-async function approveNameCorr(id) {
+let ncEditId = null;
+// Open the edit form prefilled with whatever the user typed (a hint); the
+// admin overwrites it with the exact values read off the Aadhaar.
+function approveNameCorr(id) {
   const r = nameCorrData.find(x => x.id === id) || {};
-  const name = prompt('Name EXACTLY as on the Aadhaar:', r.claimed_name || '');
-  if (name === null) return;
-  const dob = prompt('Date of birth as on the Aadhaar (YYYY-MM-DD):', r.claimed_dob || '');
-  if (dob === null) return;
-  if (name.trim().length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
-    showToast('Enter a valid name and DOB (YYYY-MM-DD)', 'error'); return;
+  ncEditId = id;
+  document.getElementById('nc-name').value = r.claimed_name || '';
+  document.getElementById('nc-dob').value = r.claimed_dob || '';
+  document.getElementById('nc-gender').value = r.claimed_gender || '';
+  document.getElementById('nc-user').textContent = ncUserName(r);
+  openModal('namecorr-modal');
+}
+async function submitNameCorr() {
+  if (!ncEditId) return;
+  const name = document.getElementById('nc-name').value.trim();
+  const dob = document.getElementById('nc-dob').value;
+  const gender = document.getElementById('nc-gender').value;
+  if (name.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !['Male', 'Female', 'Other'].includes(gender)) {
+    showToast('Enter a valid name, DOB and gender', 'error'); return;
   }
-  try { await ncReview({ id, action: 'approve', name: name.trim(), dob }); showToast('Approved — name & DOB updated', 'success'); loadNameCorrections(); }
-  catch (e) { showToast('Approve failed: ' + e.message, 'error'); }
+  const btn = document.getElementById('nc-submit');
+  btn.disabled = true;
+  try {
+    await ncReview({ id: ncEditId, action: 'approve', name, dob, gender });
+    closeModal('namecorr-modal');
+    showToast('Approved — name, DOB & gender updated in the app', 'success');
+    loadNameCorrections();
+  } catch (e) { showToast('Approve failed: ' + e.message, 'error'); }
+  finally { btn.disabled = false; }
 }
 async function rejectNameCorr(id) {
   const reason = prompt('Reason for rejection (shown to the user):', '');
