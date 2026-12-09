@@ -5634,7 +5634,7 @@ async function rejectDeviceReset(id){
 async function loadKYC() {
   renderKycCard();
   document.getElementById('kyc-body').innerHTML = '<tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>';
-  const data = await query('user_kyc', 'select=id,firebase_uid,id_type,id_name,aadhaar_last4,status,rejection_reason,submitted_at,verified_at,verified_name,verification_method&order=submitted_at.desc');
+  const data = await query('user_kyc', 'select=id,firebase_uid,id_type,id_name,aadhaar_last4,status,rejection_reason,rejection_count,submitted_at,verified_at,verified_name,verification_method&order=submitted_at.desc');
   kycData = data || [];
   document.getElementById('k-pending').textContent = kycData.filter(k=>k.status==='pending').length;
   document.getElementById('k-review').textContent = kycData.filter(k=>k.status==='pending_admin_review').length;
@@ -5660,6 +5660,7 @@ function renderKYC() {
       <td style="font-size:12px">${formatDateTime(k.submitted_at)}</td>
       <td>
         <span class="badge ${k.status==='verified'?'badge-green':k.status==='rejected'?'badge-red':k.status==='pending_admin_review'?'badge-orange':'badge-grey'}">${escHtml(KYC_STATUS[k.status||'pending'] || k.status)}</span>
+        ${(k.rejection_count||0)>0?`<div style="font-size:11px;margin-top:4px;color:${(k.rejection_count||0)>=3?'var(--red,#c0392b)':'var(--grey)'}">rejected ${k.rejection_count}× ${(k.rejection_count||0)>=3?'· LOCKED (support only)':''}</div>`:''}
         ${k.status==='pending_admin_review'&&k.rejection_reason?`<div style="font-size:11px;color:var(--grey);margin-top:4px;max-width:220px">${escHtml(k.rejection_reason)}</div>`:''}
       </td>
       <td><div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -5667,6 +5668,8 @@ function renderKYC() {
           <button class="action-btn" onclick="viewKycDoc('${escHtml(k.id)}')">View front/back</button>
           <button class="action-btn success" onclick="approveKYC('${escHtml(k.id)}')">Approve</button>
           <button class="action-btn danger" onclick="rejectKYC('${escHtml(k.id)}')">Reject</button>
+        `:(k.status==='rejected'&&(k.rejection_count||0)>=3)?`
+          <button class="action-btn" onclick="unlockKYC('${escHtml(k.id)}')" title="Reopen uploads after verifying the user via support">Unlock</button>
         `:`<span style="font-size:12px;color:var(--grey)">${k.status==='verified'&&k.verified_at?formatDateTime(k.verified_at):k.status==='rejected'&&k.rejection_reason?escHtml(k.rejection_reason):k.status==='verified'?'Verified':'—'}</span>`}
       </div></td>
     </tr>
@@ -5805,12 +5808,30 @@ async function viewKycDoc(id) {
   } catch (e) { if (tab) tab.close(); showToast('Could not load document: ' + e.message, 'error'); }
 }
 
+// Support-only: reopen a user locked out after 3 rejections, once they've
+// been verified over email. Resets the attempt count so they can upload again.
+async function unlockKYC(id) {
+  const k = kycData.find(x => x.id === id);
+  if (!k || !confirm(`Unlock KYC for "${kycName(k)}"? Only do this after verifying the user via support. It resets their attempts so they can upload again.`)) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/admin-proxy/rest/user_kyc?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'x-admin-session': sessionToken, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ rejection_count: 0 })
+    });
+    if (!r.ok) { const d = await r.json().catch(() => null); throw new Error((d && (d.message || d.error)) || `HTTP ${r.status}`); }
+    notifyOwner(k.firebase_uid, 'KYC reopened', 'Our team has reopened your KYC. Please open Payouts and upload your document again.');
+    showToast('KYC unlocked');
+  } catch (e) { showToast(e.message, 'error'); }
+  loadKYC();
+}
+
 async function approveKYC(id) {
   const k = kycData.find(x => x.id === id);
   if (!k || !confirm(`Approve KYC for "${kycName(k)}"?\n\nCheck the document matches the signup name, DOB & gender. The images are deleted the moment you approve.`)) return;
   try {
     await kycReview({ id, action: 'approve' });
-    notifyOwner(k.firebase_uid, 'KYC verified ✓', 'Your identity is verified. You can now receive payouts once your balance reaches the minimum.');
+    notifyOwner(k.firebase_uid, 'KYC verified ✓', 'Your identity is verified. Open Payouts to add your bank details and start receiving payouts.');
     showToast('KYC verified ✓ — documents deleted');
   } catch (e) { showToast(e.message, 'error'); }
   loadKYC();
@@ -5824,9 +5845,15 @@ async function rejectKYC(id) {
   reason = reason.trim();
   if (!reason) { showToast('A reason is required', 'error'); return; }
   try {
-    await kycReview({ id, action: 'reject', reason });
-    notifyOwner(k.firebase_uid, 'KYC needs attention', `Your KYC could not be verified: ${reason} Please submit it again from the app.`);
-    showToast('KYC rejected — documents deleted');
+    const r = await kycReview({ id, action: 'reject', reason });
+    if (r && r.locked) {
+      notifyOwner(k.firebase_uid, 'KYC locked', `Your KYC could not be verified: ${reason} You have reached the maximum of 3 attempts, so uploads are now closed. Please email support@thanqyou.com and our team will help you.`);
+      showToast('KYC rejected (3rd time) — user locked, documents deleted');
+    } else {
+      const left = r && typeof r.rejection_count === 'number' ? Math.max(0, 3 - r.rejection_count) : null;
+      notifyOwner(k.firebase_uid, 'KYC needs attention', `Your KYC could not be verified: ${reason} Please upload your document again from the app.${left !== null ? ` (${left} ${left === 1 ? 'attempt' : 'attempts'} left)` : ''}`);
+      showToast('KYC rejected — documents deleted');
+    }
   } catch (e) { showToast(e.message, 'error'); }
   loadKYC();
 }
