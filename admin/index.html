@@ -5656,18 +5656,18 @@ function renderKYC() {
     <tr>
       <td><div class="avatar-cell">${avatarHtml(k.firebase_uid, kycName(k))}<div><div style="font-weight:600">${escHtml(kycName(k))}</div><div class="cell-sub" style="font-family:'DM Mono',monospace">${escHtml((k.firebase_uid||'').substring(0,16))}…</div></div></div></td>
       <td>${escHtml(prettyType(k.id_type||'—'))}${k.verification_method ? `<div class="cell-sub">${escHtml(KYC_METHODS[k.verification_method] || k.verification_method)}</div>` : ''}</td>
-      <td style="font-family:'DM Mono',monospace;font-size:12px">${k.aadhaar_last4 ? 'XXXX XXXX ' + escHtml(k.aadhaar_last4) : '—'}${k.id_name ? `<div class="cell-sub" style="font-family:inherit">${escHtml(k.id_name)}</div>` : ''}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${k.aadhaar_last4 ? 'XXXX XXXX ' + escHtml(k.aadhaar_last4) : '—'}${k.id_name ? `<div class="cell-sub" style="font-family:inherit">${escHtml(k.id_name)}</div>` : ''}${kycSignupLine(k)}</td>
       <td style="font-size:12px">${formatDateTime(k.submitted_at)}</td>
       <td>
         <span class="badge ${k.status==='verified'?'badge-green':k.status==='rejected'?'badge-red':k.status==='pending_admin_review'?'badge-orange':'badge-grey'}">${escHtml(KYC_STATUS[k.status||'pending'] || k.status)}</span>
         ${k.status==='pending_admin_review'&&k.rejection_reason?`<div style="font-size:11px;color:var(--grey);margin-top:4px;max-width:220px">${escHtml(k.rejection_reason)}</div>`:''}
       </td>
-      <td><div style="display:flex;gap:6px">
-        ${k.status==='pending_admin_review'?`
+      <td><div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${(k.status==='pending'||k.status==='pending_admin_review')?`
+          <button class="action-btn" onclick="viewKycDoc('${escHtml(k.id)}')">View front/back</button>
           <button class="action-btn success" onclick="approveKYC('${escHtml(k.id)}')">Approve</button>
           <button class="action-btn danger" onclick="rejectKYC('${escHtml(k.id)}')">Reject</button>
-        `:k.status==='pending'?`<span style="font-size:12px;color:var(--grey)" title="The user verifies themselves in the app (DigiLocker / document check). Nothing to approve until it needs a manual review.">Waiting for user to finish · started ${timeAgo(k.submitted_at)}</span>`
-        :`<span style="font-size:12px;color:var(--grey)">${k.status==='verified'&&k.verified_at?formatDateTime(k.verified_at):k.status==='rejected'&&k.rejection_reason?escHtml(k.rejection_reason):'—'}</span>`}
+        `:`<span style="font-size:12px;color:var(--grey)">${k.status==='verified'&&k.verified_at?formatDateTime(k.verified_at):k.status==='rejected'&&k.rejection_reason?escHtml(k.rejection_reason):k.status==='verified'?'Verified':'—'}</span>`}
       </div></td>
     </tr>
   `).join('');
@@ -5675,6 +5675,14 @@ function renderKYC() {
 
 function kycName(k) {
   return k.verified_name || k.id_name || (usersData.find(u => u.firebase_uid === k.firebase_uid) || {}).display_name || socialHandles[k.firebase_uid] || 'User';
+}
+
+// Signup name/DOB/gender the admin checks the uploaded document against.
+function kycSignupLine(k) {
+  const u = usersData.find(x => x.firebase_uid === k.firebase_uid) || {};
+  const parts = [u.display_name, u.dob, u.gender].filter(Boolean).map(escHtml);
+  if (!parts.length) return '';
+  return `<div class="cell-sub" style="font-family:inherit" title="Signup details to verify against the document">signup: ${parts.join(' · ')}</div>`;
 }
 
 // ── NAME CORRECTIONS (manual Aadhaar name/DOB fix) ─────────────────────
@@ -5772,29 +5780,38 @@ async function rejectNameCorr(id) {
 // document check, and a decision made elsewhere can't be overwritten.
 const KYC_STATUS = { pending: 'In progress', pending_admin_review: 'Needs manual review', verified: 'Verified', rejected: 'Rejected' };
 const KYC_METHODS = { surepass_digilocker: 'DigiLocker (SurePass)', ocr: 'Document check', manual_admin: 'Approved by admin' };
-async function setKycStatus(id, patch) {
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/admin-proxy/rest/user_kyc?id=eq.${encodeURIComponent(id)}&status=eq.pending_admin_review`, {
-    method: 'PATCH',
-    headers: { 'x-admin-session': sessionToken, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
-    body: JSON.stringify(patch)
+// Manual KYC review goes through the review-kyc edge function, which also
+// DELETES the uploaded ID images and (on approve) stores the one-way Aadhaar
+// dedup hash. The admin never keeps the digital copies.
+async function kycReview(body) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/admin-proxy/edge/review-kyc`, {
+    method: 'POST', headers: { 'x-admin-session': sessionToken, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
-  const d = await r.json().catch(() => null);
-  if (!r.ok) throw new Error((d && (d.message || d.error)) || `HTTP ${r.status}`);
-  if (!Array.isArray(d) || !d.length) throw new Error('This submission was already reviewed - refreshing');
-  return d[0];
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw new Error((d && (d.message || d.error)) || `HTTP ${r.status}`);
+  return d;
+}
+
+// Signed URLs (5 min) for the submitted ID images, opened in a new tab.
+async function viewKycDoc(id) {
+  const tab = window.open('', '_blank'); // open synchronously so popup-blocker allows it
+  try {
+    const d = await kycReview({ id, action: 'view' });
+    const html = '<title>ID document</title><body style="margin:0;background:#111;display:flex;flex-direction:column;gap:8px;padding:8px">'
+      + (d.front_url ? `<img src="${d.front_url}" style="max-width:100%">` : '<p style="color:#fff">No front image</p>')
+      + (d.back_url ? `<img src="${d.back_url}" style="max-width:100%">` : '<p style="color:#fff">No back image</p>')
+      + '</body>';
+    if (tab) { tab.document.write(html); tab.document.close(); }
+  } catch (e) { if (tab) tab.close(); showToast('Could not load document: ' + e.message, 'error'); }
 }
 
 async function approveKYC(id) {
   const k = kycData.find(x => x.id === id);
-  if (!k || !confirm(`Approve KYC for "${kycName(k)}"?`)) return;
+  if (!k || !confirm(`Approve KYC for "${kycName(k)}"?\n\nCheck the document matches the signup name, DOB & gender. The images are deleted the moment you approve.`)) return;
   try {
-    await setKycStatus(id, {
-      status: 'verified', verified_at: new Date().toISOString(), rejection_reason: null,
-      verified_name: k.verified_name || k.id_name || null,
-      verification_method: k.verification_method || 'manual_admin'
-    });
+    await kycReview({ id, action: 'approve' });
     notifyOwner(k.firebase_uid, 'KYC verified ✓', 'Your identity is verified. You can now receive payouts once your balance reaches the minimum.');
-    showToast('KYC verified ✓');
+    showToast('KYC verified ✓ — documents deleted');
   } catch (e) { showToast(e.message, 'error'); }
   loadKYC();
 }
@@ -5807,9 +5824,9 @@ async function rejectKYC(id) {
   reason = reason.trim();
   if (!reason) { showToast('A reason is required', 'error'); return; }
   try {
-    await setKycStatus(id, { status: 'rejected', rejection_reason: reason, verified_at: null });
+    await kycReview({ id, action: 'reject', reason });
     notifyOwner(k.firebase_uid, 'KYC needs attention', `Your KYC could not be verified: ${reason} Please submit it again from the app.`);
-    showToast('KYC rejected');
+    showToast('KYC rejected — documents deleted');
   } catch (e) { showToast(e.message, 'error'); }
   loadKYC();
 }
