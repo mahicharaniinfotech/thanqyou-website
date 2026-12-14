@@ -414,6 +414,12 @@
   .pag-btn.active { background:var(--red); border-color:var(--red); color:white; }
 
   /* MODAL */
+  .py-banner { background:var(--dark2); border:1px solid var(--line); border-left:4px solid var(--orange); border-radius:12px; padding:12px 16px; margin-bottom:16px; font-size:13px; line-height:1.55; }
+  .neft-row { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--dark3); border:1px solid var(--dark4); border-radius:10px; padding:10px 14px; margin-bottom:8px; }
+  .neft-row .kr-label { margin-bottom:2px; }
+  .neft-row .neft-val { font-size:17px; font-weight:700; font-family:'DM Mono',monospace; word-break:break-all; }
+  .neft-row .neft-val.txt { font-family:inherit; }
+  .neft-copy { flex:none; }
   .kr-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; }
   .kr-docs { background:#111; border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:8px; max-height:62vh; overflow:auto; }
   .kr-docs img { width:100%; border-radius:8px; display:block; }
@@ -1822,28 +1828,29 @@
       </div>
 
       <div class="page" id="page-payouts">
+        <div class="py-banner" id="py-mode"></div>
         <div class="mini-stats">
-          <div class="mini-stat"><div class="ms-val" id="py-pending-count">—</div><div class="ms-label">Pending Creators</div></div>
-          <div class="mini-stat"><div class="ms-val" id="py-pending-amt">—</div><div class="ms-label">Pending Amount</div></div>
-          <div class="mini-stat"><div class="ms-val" id="py-paid-amt">—</div><div class="ms-label">Total Paid</div></div>
-          <div class="mini-stat"><div class="ms-val" id="py-creators">—</div><div class="ms-label">Total Creators</div></div>
+          <div class="mini-stat"><div class="ms-val" id="py-due-count">—</div><div class="ms-label">To pay this month</div></div>
+          <div class="mini-stat"><div class="ms-val" id="py-due-amt">—</div><div class="ms-label">Amount to send</div></div>
+          <div class="mini-stat"><div class="ms-val" id="py-month-amt">—</div><div class="ms-label">Paid this month</div></div>
+          <div class="mini-stat"><div class="ms-val" id="py-total-amt">—</div><div class="ms-label">Paid since launch</div></div>
         </div>
         <div class="table-card" style="margin-bottom:20px">
           <div class="table-header">
-            <h3 id="py-table-title">Pending Creator Payouts</h3>
+            <h3>Pay by NEFT</h3>
             <div class="th-tools">
-              <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="py-search" placeholder="Search by @handle..." oninput="filterPayouts()"></div>
-              <select id="py-cycle-filter" onchange="loadPayouts()" style="background:var(--dark2);border:1px solid var(--dark3);color:var(--white);padding:6px 10px;border-radius:8px;font-size:13px"><option value="open">Pending Only</option><option value="all">All History</option></select>
+              <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="py-search" placeholder="Search name or mobile..." oninput="renderNeftRows()"></div>
+              <select id="py-scope" onchange="loadPayouts()" style="background:var(--dark2);border:1px solid var(--dark3);color:var(--white);padding:6px 10px;border-radius:8px;font-size:13px"><option value="due">₹500 and above</option><option value="near">Close to ₹500 (₹400+)</option></select>
               <button class="btn btn-red" onclick="loadPayouts()">Refresh</button>
             </div>
           </div>
-          <table><thead><tr><th>User (@Handle)</th><th>Pending ₹</th><th>Bank / KYC</th><th>Action</th></tr></thead>
-          <tbody id="py-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+          <table><thead><tr><th>User</th><th>Balance</th><th>Bank</th><th>Action</th></tr></thead>
+          <tbody id="py-body"><tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
         </div>
         <div class="table-card">
-          <div class="table-header"><h3>All Creators Summary</h3></div>
-          <table><thead><tr><th>Handle</th><th>KYC Verified</th><th>Bank Verified</th><th>Pending ₹</th><th>Paid ₹</th></tr></thead>
-          <tbody id="py-summary-body"></tbody></table>
+          <div class="table-header"><h3>Payout history</h3></div>
+          <table><thead><tr><th>Paid on</th><th>User</th><th>Amount</th><th>How</th><th>Bank</th><th>UTR / reference</th></tr></thead>
+          <tbody id="py-history-body"></tbody></table>
         </div>
       </div>
       <!-- NOTIFICATIONS -->
@@ -2074,6 +2081,26 @@
 </div>
 
 <!-- NAME CORRECTION: set name/DOB/gender as per the Aadhaar -->
+<div class="modal-overlay" id="neft-modal" onclick="if(event.target===this)closeNeft()">
+  <div class="modal" style="width:520px;max-width:100%">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <h2>Bank details · <span id="neft-user"></span></h2>
+      <button onclick="closeNeft()" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
+    </div>
+    <p class="cell-sub" style="margin-bottom:14px">Add these as a beneficiary in your current account and send by NEFT. This view is logged. Close it when you're done.</p>
+    <div id="neft-details"><div class="loading"><div class="spinner"></div></div></div>
+    <div id="neft-record" style="display:none;border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+      <div class="kr-label">After the NEFT is sent</div>
+      <p class="cell-sub" style="margin:6px 0 10px">Enter the UTR / reference number from your bank. This deducts <b id="neft-amt2"></b> from the user's wallet, marks it paid for this month and notifies them.</p>
+      <input type="text" id="neft-utr" maxlength="40" placeholder="UTR / reference number" autocomplete="off" style="width:100%;background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:10px 14px;color:var(--white);font-size:14px;font-family:'DM Mono',monospace;margin-bottom:12px;box-sizing:border-box">
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="action-btn" onclick="closeNeft()">Cancel</button>
+        <button class="action-btn success" id="neft-save" onclick="recordNeft()">Record payment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="kycrev-modal" onclick="if(event.target===this)closeModal('kycrev-modal')">
   <div class="modal" style="width:960px;max-width:100%;max-height:92vh">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
@@ -6993,98 +7020,168 @@ async function deletePost(id){
   if(ok){showToast('Post deleted');contentData=contentData.filter(function(p){return p.id!==id;});renderContentRange();}
   else showToast('Delete failed','error');
 }
-var _allPayoutData=[];
-async function loadPayouts(){
-  await ensureAvatars();
-  document.getElementById('py-body').innerHTML='<tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr>';
-  document.getElementById('py-summary-body').innerHTML='';
-  var sf=document.getElementById('py-cycle-filter').value,isPending=sf==='open';
-  document.getElementById('py-table-title').textContent=isPending?'Pending Payouts':'All Payouts (History)';
-  var res=await Promise.all([
-    query('wallets','select=firebase_uid,pending_payout_rupees'),
-    query('user_kyc','select=firebase_uid,status,bank_verified,bank_account_masked,bank_ifsc_plain,intl_bank_masked'),
-    query('users','select=firebase_uid,display_name'),
-    query('social_accounts','select=firebase_uid,username_handle,username'),
-    query('wallet_transactions','select=firebase_uid,rupees&type=eq.cashout&status=neq.failed&order=created_at.desc')
-  ]);
-  var wallets=res[0]||[],kycRows=res[1]||[],userRows=res[2]||[],socialRows=res[3]||[],paidRows=res[4]||[];
-  var kycByUid={};kycRows.forEach(function(k){kycByUid[k.firebase_uid]=k;});
-  var userByUid={};userRows.forEach(function(u){userByUid[u.firebase_uid]=u;});
-  var handleByUid={};socialRows.forEach(function(s){handleByUid[s.firebase_uid]=s.username_handle||s.username;});
-  var paidByUid={};paidRows.forEach(function(p){paidByUid[p.firebase_uid]=(paidByUid[p.firebase_uid]||0)+parseFloat(p.rupees||0);});
-  _allPayoutData=wallets.map(function(w){
-    var uid=w.firebase_uid,kyc=kycByUid[uid]||{},user=userByUid[uid]||{};
-    return {
-      uid:uid,
-      handle:handleByUid[uid]||(user.display_name)||uid.substring(0,10),
-      pending:parseFloat(w.pending_payout_rupees||0),
-      paid:paidByUid[uid]||0,
-      verified:kyc.status==='verified',
-      bankVerified:!!kyc.bank_verified,
-      hasBankDetails:!!(kyc.bank_account_masked||kyc.intl_bank_masked),
-      bankInfo:kyc.bank_account_masked?(kyc.bank_account_masked+' '+(kyc.bank_ifsc_plain||'')):(kyc.intl_bank_masked||'No bank details'),
-      eligible:kyc.status==='verified'&&kyc.bank_verified&&parseFloat(w.pending_payout_rupees||0)>=500
-    };
+// ── PAYOUTS: manual NEFT (India) ──────────────────────────────────────
+// Balances come from coin_wallet via admin_neft_payout_list (the server's own
+// ₹500 threshold). Full bank details are decrypted only on "Show bank
+// details" (admin-neft-payout, logged in bank_detail_views). Recording a
+// payment debits the wallet and saves the UTR; one payout per user a month.
+let neftRows = [], neftNames = {}, neftOpen = null, neftDetails = null;
+function neftIstNow() { return new Date(Date.now() + 330 * 60000); }
+function neftDueLabel() {
+  const t = neftIstNow();
+  if (t.getUTCDate() >= 5) return '';
+  return '5 ' + t.toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' });
+}
+function neftRupees(paise) { return '₹' + (Number(paise || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+async function neftCall(body) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/admin-proxy/edge/admin-neft-payout`, {
+    method: 'POST', headers: { 'x-admin-session': sessionToken, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
-  var pend=_allPayoutData.filter(function(r){return r.pending>0;});
-  document.getElementById('py-pending-count').textContent=pend.length;
-  document.getElementById('py-pending-amt').textContent='₹'+pend.reduce(function(s,r){return s+r.pending;},0).toFixed(2);
-  document.getElementById('py-paid-amt').textContent='₹'+_allPayoutData.reduce(function(s,r){return s+r.paid;},0).toFixed(2);
-  document.getElementById('py-creators').textContent=_allPayoutData.length;
-  renderPayoutRows(isPending?pend:_allPayoutData);
-  renderPayoutSummary(_allPayoutData);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw new Error(d.message || d.error || `HTTP ${r.status}`);
+  return d;
 }
-function filterPayouts(){
-  var q=plainLower(document.getElementById('py-search').value);
-  var isPending=document.getElementById('py-cycle-filter').value==='open';
-  var base=isPending?_allPayoutData.filter(function(r){return r.pending>0;}):_allPayoutData;
-  renderPayoutRows(q?base.filter(function(r){return r.handle.toLowerCase().includes(q);}):base);
+async function loadPayouts() {
+  document.getElementById('py-body').innerHTML = '<tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr>';
+  document.getElementById('py-history-body').innerHTML = '';
+  const near = document.getElementById('py-scope').value === 'near';
+  let list = [], hist = [], mode = [];
+  try {
+    [list, hist, mode] = await Promise.all([
+      rpc('admin_neft_payout_list', near ? { p_min_paise: 40000 } : {}),
+      query('payout_history', 'select=firebase_uid,amount_paid,currency,method,status,utr,bank_account_masked,bank_ifsc,paid_at,created_at,payout_month&status=eq.completed&order=paid_at.desc.nullslast'),
+      query('app_settings', 'select=value&key=eq.india_payout_mode')
+    ]);
+  } catch (e) {
+    document.getElementById('py-body').innerHTML = `<tr><td colspan="4"><div class="empty-state"><p>Couldn't load payouts: ${escHtml(e.message)}</p></div></td></tr>`;
+    return;
+  }
+  neftRows = list || [];
+  hist = hist || [];
+  const uids = [...new Set(neftRows.map(r => r.firebase_uid).concat(hist.map(h => h.firebase_uid)))];
+  neftNames = {};
+  for (let i = 0; i < uids.length; i += 150) {
+    const chunk = uids.slice(i, i + 150).map(u => `"${u}"`).join(',');
+    const rows = await query('users', `select=firebase_uid,display_name,phone&firebase_uid=in.(${chunk})`).catch(() => []);
+    (rows || []).forEach(u => { neftNames[u.firebase_uid] = u; });
+  }
+  const manual = ((mode || [])[0] || {}).value === 'manual';
+  const due = neftDueLabel();
+  document.getElementById('py-mode').innerHTML = manual
+    ? `<b>Manual NEFT mode.</b> Cashfree is switched off for Indian users. On the 5th of every month, pay everyone with ₹500 or more from your current account, then record the UTR here. ${due ? `<br>Next payout day: <b>${due}</b>. Recording opens that day.` : ''}`
+    : '<b>Automatic mode.</b> Indian users are paid by Cashfree on the 5th.';
+  const month = istToday().slice(0, 7);
+  const dueRows = neftRows.filter(r => r.available_paise >= r.threshold_paise && !r.paid_this_month);
+  document.getElementById('py-due-count').textContent = dueRows.length;
+  document.getElementById('py-due-amt').textContent = neftRupees(dueRows.reduce((s, r) => s + r.available_paise, 0));
+  const inr = hist.filter(h => (h.currency || 'INR') === 'INR');
+  document.getElementById('py-month-amt').textContent = neftRupees(inr.filter(h => h.payout_month === month).reduce((s, h) => s + Math.round(parseFloat(h.amount_paid || 0) * 100), 0));
+  document.getElementById('py-total-amt').textContent = neftRupees(inr.reduce((s, h) => s + Math.round(parseFloat(h.amount_paid || 0) * 100), 0));
+  renderNeftRows();
+  document.getElementById('py-history-body').innerHTML = hist.length ? hist.map(h => {
+    const u = neftNames[h.firebase_uid] || {};
+    const amt = (h.currency || 'INR') === 'INR' ? '₹' + parseFloat(h.amount_paid || 0).toFixed(2) : `${parseFloat(h.amount_paid || 0).toFixed(2)} ${escHtml(h.currency)}`;
+    return `<tr><td style="font-size:12px;white-space:nowrap">${formatDateTime(h.paid_at || h.created_at)}</td>
+      <td>${escHtml(u.display_name || h.firebase_uid.slice(0, 10))}${u.phone ? `<div class="cell-sub">${escHtml(u.phone)}</div>` : ''}</td>
+      <td style="font-weight:700;color:var(--green)">${amt}</td>
+      <td>${escHtml(({ neft: 'NEFT (manual)', cashfree: 'Cashfree', wise: 'Wise' })[h.method] || h.method || '—')}</td>
+      <td style="font-size:12px">${escHtml(h.bank_account_masked || '—')}${h.bank_ifsc ? `<div class="cell-sub">${escHtml(h.bank_ifsc)}</div>` : ''}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${escHtml(h.utr || '—')}</td></tr>`;
+  }).join('') : '<tr><td colspan="6"><div class="empty-state"><p>No payouts yet</p></div></td></tr>';
 }
-function renderPayoutRows(list){
-  if(!list.length){document.getElementById('py-body').innerHTML='<tr><td colspan="4"><div class="empty-state"><p>No records found</p></div></td></tr>';return;}
-  document.getElementById('py-body').innerHTML=list.map(function(r){
-    var bv=r.bankVerified?'<span style="color:var(--green);font-size:10px">Bank Verified</span>':'<span style="color:var(--orange);font-size:10px">Bank Unverified</span>';
-    var kv=r.verified?'<span style="color:var(--green);font-size:10px"> \u00b7 KYC Verified</span>':'<span style="color:var(--orange);font-size:10px"> \u00b7 KYC Not Verified</span>';
-    var amt=r.pending.toFixed(2);
-    var uid=escHtml(r.uid);
-    var btn;
-    if(r.pending>0){
-      btn=r.eligible
-        ? '<button class="btn btn-red" style="padding:6px 12px" onclick="markCreatorPaid(\''+uid+'\', this)">Mark Paid</button>'
-        : '<span style="font-size:11px;color:var(--grey)">Not eligible yet</span>';
-    } else {
-      btn='<span style="color:var(--green)">\u2713 No pending balance</span>';
-    }
-    var verifyBtn=(r.hasBankDetails&&!r.bankVerified)?' <button class="btn btn-red" style="padding:2px 8px;font-size:10px;margin-left:6px" onclick="verifyBankAccount(\''+uid+'\')">Verify Bank</button>':'';
-    return'<tr><td><div class="avatar-cell">'+avatarHtml(r.uid, r.handle)+'@'+escHtml(r.handle)+'</div></td><td style="font-weight:700;color:var(--green);font-size:15px">\u20b9'+amt+(r.paid>0?'<br><span style="color:#444;font-size:10px">Paid so far: \u20b9'+r.paid.toFixed(2)+'</span>':'')+'</td><td style="font-size:12px">'+escHtml(r.bankInfo)+'<br>'+bv+kv+verifyBtn+'</td><td>'+btn+'</td></tr>';
+function neftName(uid) { return (neftNames[uid] || {}).display_name || uid.slice(0, 10); }
+function renderNeftRows() {
+  const q = plainLower(document.getElementById('py-search').value || '');
+  const rows = neftRows.filter(r => {
+    if (!q) return true;
+    const u = neftNames[r.firebase_uid] || {};
+    return plainLower(u.display_name || '').includes(q) || String(u.phone || '').includes(q);
+  });
+  if (!rows.length) {
+    document.getElementById('py-body').innerHTML = `<tr><td colspan="4"><div class="empty-state"><p>${q ? 'No match' : document.getElementById('py-scope').value === 'near' ? 'Nobody has ₹400 or more yet' : 'Nobody has reached ₹500 yet'}</p></div></td></tr>`;
+    return;
+  }
+  const due = neftDueLabel();
+  document.getElementById('py-body').innerHTML = rows.map(r => {
+    const u = neftNames[r.firebase_uid] || {};
+    const uid = escHtml(r.firebase_uid);
+    const show = `<button class="action-btn" onclick="openNeft('${uid}')">Show bank details</button>`;
+    let action;
+    if (r.paid_this_month) action = '<span style="color:var(--green);font-size:12px">✓ Paid this month</span>';
+    else if (!r.kyc_verified) action = '<span class="cell-sub">KYC not verified</span>';
+    else if (!r.bank_saved) action = '<span class="cell-sub">No bank details saved</span>';
+    else if (!r.bank_verified) action = `<div style="display:flex;gap:6px;flex-wrap:wrap">${show}<button class="action-btn success" onclick="verifyBankAccount('${uid}')">Mark bank verified</button></div>`;
+    else if (r.available_paise < r.threshold_paise) action = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${show}<span class="cell-sub">${neftRupees(r.threshold_paise - r.available_paise)} to go</span></div>`;
+    else action = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${show.replace('Show bank details', due ? 'Show bank details' : 'Pay &amp; record')}${due ? `<span class="cell-sub">Due ${due}</span>` : ''}</div>`;
+    const bankState = !r.bank_saved ? '' : r.bank_verified
+      ? '<span style="color:var(--green);font-size:10px">Bank verified</span>'
+      : '<span style="color:var(--orange);font-size:10px">Bank not verified</span>';
+    return `<tr>
+      <td><div class="avatar-cell">${avatarHtml(r.firebase_uid, neftName(r.firebase_uid))}<div><div style="font-weight:600">${escHtml(neftName(r.firebase_uid))}</div>${u.phone ? `<div class="cell-sub">${escHtml(u.phone)}</div>` : ''}</div></div></td>
+      <td style="font-weight:700;color:var(--green);font-size:15px">${neftRupees(r.available_paise)}</td>
+      <td style="font-size:12px">${r.bank_saved ? `${escHtml(r.bank_masked || '')} ${escHtml(r.bank_ifsc || '')}<br>${bankState}` : '—'}</td>
+      <td>${action}</td></tr>`;
   }).join('');
 }
-function renderPayoutSummary(all){
-  document.getElementById('py-summary-body').innerHTML=all.map(function(r){return'<tr><td style="color:var(--red)">@'+escHtml(r.handle)+'</td><td>'+(r.verified?'Verified':'Not Verified')+'</td><td style="color:var(--orange)">'+(r.bankVerified?'Yes':'No')+'</td><td style="color:var(--orange);font-weight:700">\u20b9'+r.pending.toFixed(2)+'</td><td style="color:var(--green);font-weight:700">\u20b9'+r.paid.toFixed(2)+'</td></tr>';}).join('')||'<tr><td colspan="5"><div class="empty-state"><p>No data</p></div></td></tr>';
+async function openNeft(uid) {
+  const r = neftRows.find(x => x.firebase_uid === uid);
+  if (!r) return;
+  neftOpen = r; neftDetails = null;
+  document.getElementById('neft-user').textContent = neftName(uid);
+  document.getElementById('neft-details').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  document.getElementById('neft-utr').value = '';
+  const canRecord = r.bank_verified && !r.paid_this_month && r.available_paise >= r.threshold_paise && !neftDueLabel();
+  document.getElementById('neft-record').style.display = canRecord ? '' : 'none';
+  document.getElementById('neft-amt2').textContent = neftRupees(r.available_paise);
+  openModal('neft-modal');
+  try {
+    const d = await neftCall({ action: 'view', firebase_uid: uid });
+    if (neftOpen !== r) return;
+    neftDetails = d;
+    const row = (label, val, cls) => `<div class="neft-row"><div style="min-width:0"><div class="kr-label">${label}</div><div class="neft-val ${cls || ''}">${escHtml(val || '—')}</div></div>${val ? `<button class="action-btn neft-copy" data-v="${escHtml(val)}" onclick="neftCopy(this)">Copy</button>` : ''}</div>`;
+    document.getElementById('neft-details').innerHTML =
+      row('Account holder name', d.holder, 'txt') + row('Account number', d.account) + row('IFSC', d.ifsc) +
+      row('Amount to send', (r.available_paise / 100).toFixed(2)) +
+      (d.bank_verified ? '' : '<p class="cell-sub" style="color:var(--orange)">Bank not verified yet. Check the name matches the KYC name, then use "Mark bank verified".</p>') +
+      (neftDueLabel() && r.available_paise >= r.threshold_paise ? `<p class="cell-sub">Payout day is ${neftDueLabel()}. You can add the beneficiary now; recording the payment opens on the 5th.</p>` : '');
+  } catch (e) {
+    if (neftOpen === r) document.getElementById('neft-details').innerHTML = `<p class="cell-sub" style="color:var(--red)">${escHtml(e.message)}</p>`;
+  }
 }
-// Records a payout done by hand (real payouts run from the monthly cron).
-// admin_mark_creator_paid locks the wallet, checks the pending amount still
-// matches what is shown, zeroes it and logs the cashout in one transaction,
-// so a double click or a stale page can't pay twice.
-async function markCreatorPaid(uid,btn){
-  var r=_allPayoutData.find(function(x){return x.uid===uid;});
-  if(!r)return;
-  if(!confirm('Mark \u20b9'+r.pending.toFixed(2)+' as PAID for @'+r.handle+'?\n\nOnly for edge cases - real payouts happen automatically via the monthly cron. Make sure the bank transfer is already done.'))return;
-  if(btn){btn.disabled=true;btn.textContent='Saving\u2026';}
-  try{
-    var paid=await rpc('admin_mark_creator_paid',{p_firebase_uid:uid,p_expected:r.pending});
-    showToast('Marked \u20b9'+Number(paid).toFixed(2)+' as paid for @'+r.handle);
-  }catch(e){showToast(e.message,'error');}
-  loadPayouts();
+function neftCopy(btn) {
+  navigator.clipboard.writeText(btn.dataset.v).then(() => {
+    const t = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = t; }, 1200);
+  }).catch(() => showToast('Copy failed, select the text instead', 'error'));
 }
-async function verifyBankAccount(uid){
-  var r=_allPayoutData.find(function(x){return x.uid===uid;});
-  if(!r)return;
-  if(!confirm('Confirm you have checked the bank account of @'+r.handle+' ('+r.bankInfo+')? This makes the account eligible for payout.'))return;
-  try{
-    var res=await fetch(SUPABASE_URL+'/functions/v1/admin-proxy/rest/user_kyc?firebase_uid=eq.'+encodeURIComponent(uid),{method:'PATCH',headers:{'x-admin-session': sessionToken,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({bank_verified:true,bank_verified_at:new Date().toISOString(),bank_verification_ref:'manual_admin'})});
-    if(res.ok){showToast('Bank account verified for @'+r.handle);loadPayouts();}else showToast('Error verifying bank account (HTTP '+res.status+')','error');
-  }catch(e){showToast('Network error: '+e.message,'error');}
+function closeNeft() {
+  neftOpen = null; neftDetails = null;
+  document.getElementById('neft-details').innerHTML = '';
+  closeModal('neft-modal');
+}
+async function recordNeft() {
+  const r = neftOpen;
+  if (!r) return;
+  const utr = document.getElementById('neft-utr').value.replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z0-9]{6,40}$/.test(utr)) { showToast('Enter the UTR / reference number (letters and digits only)', 'error'); return; }
+  if (!confirm(`Record ${neftRupees(r.available_paise)} paid to ${neftName(r.firebase_uid)} by NEFT?\n\nUTR: ${utr}\n\nOnly do this after the money has left your account. It deducts the amount from their wallet and notifies them.`)) return;
+  const btn = document.getElementById('neft-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await neftCall({ action: 'record', firebase_uid: r.firebase_uid, expected_paise: r.available_paise, utr });
+    showToast(`Recorded ${neftRupees(r.available_paise)} for ${neftName(r.firebase_uid)} ✓ user notified`);
+    closeNeft();
+    loadPayouts();
+  } catch (e) { showToast(e.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Record payment'; }
+}
+async function verifyBankAccount(uid) {
+  const r = neftRows.find(x => x.firebase_uid === uid);
+  if (!r) return;
+  if (!confirm(`Mark the bank account of ${neftName(uid)} (${r.bank_masked || ''} ${r.bank_ifsc || ''}) as verified?\n\nCheck with "Show bank details" that the account holder name matches their KYC name first.`)) return;
+  try {
+    const res = await fetch(SUPABASE_URL + '/functions/v1/admin-proxy/rest/user_kyc?firebase_uid=eq.' + encodeURIComponent(uid), { method: 'PATCH', headers: { 'x-admin-session': sessionToken, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ bank_verified: true, bank_verified_at: new Date().toISOString(), bank_verification_ref: 'manual_admin' }) });
+    if (res.ok) { showToast('Bank account verified for ' + neftName(uid)); loadPayouts(); } else showToast('Error verifying bank account (HTTP ' + res.status + ')', 'error');
+  } catch (e) { showToast('Network error: ' + e.message, 'error'); }
 }
 
 // Runs last: the range controls depend on constants declared throughout this script
