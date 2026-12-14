@@ -414,6 +414,26 @@
   .pag-btn.active { background:var(--red); border-color:var(--red); color:white; }
 
   /* MODAL */
+  .kr-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; }
+  .kr-docs { background:#111; border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:8px; max-height:62vh; overflow:auto; }
+  .kr-docs img { width:100%; border-radius:8px; display:block; }
+  .kr-docs .kr-cap { color:#bbb; font-size:11px; margin:2px 2px 0; }
+  .kr-docs p { color:#ddd; font-size:13px; padding:20px; text-align:center; }
+  .kr-tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .kr-tab { flex:1; background:var(--dark3); border:1px solid var(--dark4); border-radius:10px; padding:9px 6px; color:var(--white); font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .kr-tab.active { border-color:var(--orange,#e8743b); box-shadow:0 0 0 1px var(--orange,#e8743b) inset; }
+  .kr-tab .kr-dot { width:16px; height:16px; border-radius:50%; font-size:11px; line-height:16px; text-align:center; background:var(--dark4); color:var(--grey); }
+  .kr-tab .kr-dot.ok { background:#1e9e5a; color:#fff; }
+  .kr-tab .kr-dot.bad { background:#c0392b; color:#fff; }
+  .kr-panel { background:var(--dark3); border:1px solid var(--dark4); border-radius:12px; padding:16px; }
+  .kr-label { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--grey); }
+  .kr-value { font-size:22px; font-weight:700; margin:6px 0 4px; word-break:break-word; }
+  .kr-note { font-size:12px; color:var(--grey); margin-bottom:14px; }
+  .kr-btns { display:flex; gap:8px; }
+  .kr-btns button { flex:1; padding:10px; }
+  #kycrev-modal .action-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .kr-sum { font-size:12px; color:var(--grey); margin-top:14px; line-height:1.6; }
+  @media (max-width:760px) { .kr-grid { grid-template-columns:1fr; } .kr-docs { max-height:40vh; } }
   .modal-overlay { position:fixed; inset:0; background:rgba(31,26,25,0.45); backdrop-filter:blur(3px); z-index:200; display:none; align-items:center; justify-content:center; padding:16px; }
   .modal-overlay.open { display:flex; }
   /* Content > View: watch an upload without counting a view */
@@ -2054,6 +2074,40 @@
 </div>
 
 <!-- NAME CORRECTION: set name/DOB/gender as per the Aadhaar -->
+<div class="modal-overlay" id="kycrev-modal" onclick="if(event.target===this)closeModal('kycrev-modal')">
+  <div class="modal" style="width:960px;max-width:100%;max-height:92vh">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <h2>Review KYC · <span id="kr-user"></span></h2>
+      <button onclick="closeModal('kycrev-modal')" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
+    </div>
+    <p class="cell-sub" style="margin-bottom:14px">Compare each detail the user gave at signup with what is printed on the document. Approve unlocks only when all three match.</p>
+    <div class="kr-grid">
+      <div class="kr-docs" id="kr-docs"><div class="loading"><div class="spinner"></div></div></div>
+      <div>
+        <div class="kr-tabs">
+          <button class="kr-tab" data-f="name" onclick="krTab('name')"><span class="kr-dot" id="kr-dot-name">?</span>Name</button>
+          <button class="kr-tab" data-f="gender" onclick="krTab('gender')"><span class="kr-dot" id="kr-dot-gender">?</span>Gender</button>
+          <button class="kr-tab" data-f="dob" onclick="krTab('dob')"><span class="kr-dot" id="kr-dot-dob">?</span>DOB</button>
+        </div>
+        <div class="kr-panel">
+          <div class="kr-label" id="kr-label"></div>
+          <div class="kr-value" id="kr-value"></div>
+          <div class="kr-note" id="kr-note"></div>
+          <div class="kr-btns">
+            <button class="action-btn success" onclick="krMark(true)">&#10003; Matches</button>
+            <button class="action-btn danger" onclick="krMark(false)">&#10007; Doesn't match</button>
+          </div>
+        </div>
+        <div class="kr-sum" id="kr-sum"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+          <button class="action-btn danger" id="kr-reject" onclick="krReject()">Reject…</button>
+          <button class="action-btn success" id="kr-approve" onclick="krApprove()" disabled>Approve KYC</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="namecorr-modal" onclick="if(event.target===this)closeModal('namecorr-modal')">
   <div class="modal" style="width:460px;max-width:100%">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -5636,6 +5690,7 @@ async function loadKYC() {
   document.getElementById('kyc-body').innerHTML = '<tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>';
   const data = await query('user_kyc', 'select=id,firebase_uid,id_type,id_name,aadhaar_last4,status,rejection_reason,rejection_count,submitted_at,verified_at,verified_name,verification_method&order=submitted_at.desc');
   kycData = data || [];
+  await loadKycSignup();
   document.getElementById('k-pending').textContent = kycData.filter(k=>k.status==='pending').length;
   document.getElementById('k-review').textContent = kycData.filter(k=>k.status==='pending_admin_review').length;
   document.getElementById('k-approved').textContent = kycData.filter(k=>k.status==='verified').length;
@@ -5665,8 +5720,7 @@ function renderKYC() {
       </td>
       <td><div style="display:flex;gap:6px;flex-wrap:wrap">
         ${(k.status==='pending'||k.status==='pending_admin_review')?`
-          <button class="action-btn" onclick="viewKycDoc('${escHtml(k.id)}')">View front/back</button>
-          <button class="action-btn success" onclick="approveKYC('${escHtml(k.id)}')">Approve</button>
+          <button class="action-btn success" onclick="openKycReview('${escHtml(k.id)}')">Review &amp; approve</button>
           <button class="action-btn danger" onclick="rejectKYC('${escHtml(k.id)}')">Reject</button>
         `:(k.status==='rejected'&&(k.rejection_count||0)>=3)?`
           <button class="action-btn" onclick="unlockKYC('${escHtml(k.id)}')" title="Reopen uploads after verifying the user via support">Unlock</button>
@@ -5681,11 +5735,130 @@ function kycName(k) {
 }
 
 // Signup name/DOB/gender the admin checks the uploaded document against.
+// Signup details (name / DOB / gender as per Aadhaar) for every KYC user,
+// fetched here so the KYC page works without opening Users first.
+let kycSignup = {};
+async function loadKycSignup() {
+  const uids = [...new Set(kycData.map(k => k.firebase_uid).filter(Boolean))];
+  kycSignup = {};
+  for (let i = 0; i < uids.length; i += 150) {
+    const chunk = uids.slice(i, i + 150).map(u => `"${u}"`).join(',');
+    const rows = await query('users', `select=firebase_uid,display_name,dob,gender&firebase_uid=in.(${chunk})`).catch(() => []);
+    (rows || []).forEach(r => { kycSignup[r.firebase_uid] = r; });
+  }
+}
+function kycSignupOf(k) {
+  return kycSignup[k.firebase_uid] || usersData.find(x => x.firebase_uid === k.firebase_uid) || {};
+}
+// Aadhaar prints DOB as DD/MM/YYYY.
+function aadhaarDob(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || '');
+}
 function kycSignupLine(k) {
-  const u = usersData.find(x => x.firebase_uid === k.firebase_uid) || {};
-  const parts = [u.display_name, u.dob, u.gender].filter(Boolean).map(escHtml);
+  const u = kycSignupOf(k);
+  const parts = [u.display_name, aadhaarDob(u.dob), u.gender].filter(Boolean).map(escHtml);
   if (!parts.length) return '';
   return `<div class="cell-sub" style="font-family:inherit" title="Signup details to verify against the document">signup: ${parts.join(' · ')}</div>`;
+}
+
+// ── KYC REVIEW: signup details vs the uploaded document ─────────────────
+const KR_FIELDS = ['name', 'gender', 'dob'];
+const KR_TITLES = { name: 'Name', gender: 'Gender', dob: 'Date of birth' };
+let krId = null, krTabNow = 'name', krMarks = {};
+function krInfo(k) {
+  const u = kycSignupOf(k);
+  const dob = u.dob || '';
+  let age = '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dob);
+  if (m) {
+    const b = new Date(+m[1], +m[2] - 1, +m[3]), t = new Date();
+    let a = t.getFullYear() - b.getFullYear();
+    if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
+    age = `Age ${a} · `;
+  }
+  const typed = (k.id_name || '').trim();
+  const sameTyped = typed && u.display_name && typed.toLowerCase().replace(/\s+/g, ' ') === String(u.display_name).toLowerCase().replace(/\s+/g, ' ');
+  return {
+    name: { value: u.display_name || '', note: typed && !sameTyped ? `Typed on the KYC screen: "${typed}". Check the signup name above against the document.` : 'Spelling, initials and surname must match the document.' },
+    gender: { value: u.gender || '', note: 'Aadhaar prints Male / Female / Transgender.' },
+    dob: { value: aadhaarDob(dob), note: `${age}Aadhaar shows DD/MM/YYYY (older cards may show only the year of birth).` },
+  };
+}
+async function openKycReview(id) {
+  const k = kycData.find(x => x.id === id);
+  if (!k) return;
+  krId = id; krMarks = {};
+  document.getElementById('kr-user').textContent = kycName(k);
+  krTab('name');
+  openModal('kycrev-modal');
+  const box = document.getElementById('kr-docs');
+  box.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const d = await kycReview({ id, action: 'view' });
+    if (krId !== id) return;
+    const img = (url, cap) => url
+      ? `<div class="kr-cap">${cap} · <a href="${escHtml(url)}" target="_blank" rel="noopener" style="color:#9cf">open full size</a></div><img src="${escHtml(url)}" alt="${cap}">`
+      : `<p>No ${cap.toLowerCase()} image</p>`;
+    box.innerHTML = img(d.front_url, 'Front') + img(d.back_url, 'Back');
+  } catch (e) {
+    if (krId === id) box.innerHTML = `<p>Could not load the document: ${escHtml(e.message)}</p>`;
+  }
+}
+function krTab(f) {
+  krTabNow = f;
+  const k = kycData.find(x => x.id === krId) || {};
+  const info = krInfo(k)[f];
+  document.querySelectorAll('#kycrev-modal .kr-tab').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+  document.getElementById('kr-label').textContent = `${KR_TITLES[f]} given at signup`;
+  document.getElementById('kr-value').textContent = info.value || 'Not given';
+  document.getElementById('kr-value').style.color = info.value ? '' : 'var(--grey)';
+  document.getElementById('kr-note').textContent = info.note;
+  krRefresh();
+}
+function krMark(ok) {
+  krMarks[krTabNow] = ok;
+  const next = KR_FIELDS.find(f => krMarks[f] === undefined);
+  if (next) krTab(next); else krRefresh();
+}
+function krRefresh() {
+  KR_FIELDS.forEach(f => {
+    const d = document.getElementById('kr-dot-' + f);
+    d.className = 'kr-dot' + (krMarks[f] === true ? ' ok' : krMarks[f] === false ? ' bad' : '');
+    d.textContent = krMarks[f] === true ? '✓' : krMarks[f] === false ? '✗' : '?';
+  });
+  const allOk = KR_FIELDS.every(f => krMarks[f] === true);
+  const bad = KR_FIELDS.filter(f => krMarks[f] === false);
+  const left = KR_FIELDS.filter(f => krMarks[f] === undefined);
+  document.getElementById('kr-approve').disabled = !allOk;
+  document.getElementById('kr-sum').innerHTML = allOk
+    ? '<b style="color:#1e9e5a">All three match.</b> You can approve. The images are deleted the moment you approve.'
+    : bad.length
+      ? `<b style="color:#c0392b">Doesn't match: ${bad.map(f => KR_TITLES[f]).join(', ')}.</b> Reject so the user can fix it (they can request a correction from Settings).`
+      : `Still to check: ${left.map(f => KR_TITLES[f]).join(', ')}.`;
+}
+async function krApprove() {
+  if (!KR_FIELDS.every(f => krMarks[f] === true)) return;
+  const k = kycData.find(x => x.id === krId);
+  if (!k) return;
+  const btn = document.getElementById('kr-approve');
+  btn.disabled = true;
+  try {
+    await kycReview({ id: krId, action: 'approve' });
+    notifyOwner(k.firebase_uid, 'KYC verified ✓', 'Your identity is verified. Open Payouts to add your bank details and start receiving payouts.');
+    showToast('KYC verified ✓ — documents deleted');
+    closeModal('kycrev-modal');
+  } catch (e) { showToast(e.message, 'error'); btn.disabled = false; return; }
+  loadKYC();
+}
+function krReject() {
+  const bad = KR_FIELDS.filter(f => krMarks[f] === false).map(f => KR_TITLES[f].toLowerCase());
+  const id = krId;
+  const hint = bad.length
+    ? `The ${bad.join(' and ')} on your document does not match the details you gave at signup. If your signup details are wrong, request a correction from Settings, then upload again.`
+    : '';
+  closeModal('kycrev-modal');
+  rejectKYC(id, hint);
 }
 
 // ── NAME CORRECTIONS (manual Aadhaar name/DOB fix) ─────────────────────
@@ -5837,10 +6010,10 @@ async function approveKYC(id) {
   loadKYC();
 }
 
-async function rejectKYC(id) {
+async function rejectKYC(id, hint) {
   const k = kycData.find(x => x.id === id);
   if (!k) return;
-  let reason = prompt(`Reason for rejecting KYC of "${kycName(k)}"? The user will see this.`, '');
+  let reason = prompt(`Reason for rejecting KYC of "${kycName(k)}"? The user will see this.`, hint || '');
   if (reason === null) return;
   reason = reason.trim();
   if (!reason) { showToast('A reason is required', 'error'); return; }
