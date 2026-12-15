@@ -109,6 +109,14 @@
   .user-filters input:focus { border-color:var(--orange, #f59e0b); }
   .per-page { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--grey); margin-right:10px; }
   .per-page select { background:var(--dark3); border:1px solid var(--dark4); border-radius:8px; padding:5px 8px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:12px; outline:none; cursor:pointer; }
+  .left-tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .left-tab { background:var(--dark2); border:1px solid var(--dark4); border-radius:10px; padding:10px 16px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+  .left-tab.active { border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset; }
+  @media (min-width:1101px) { .user-filters.left-filters { grid-template-columns:1.6fr .8fr 1fr 1fr 1fr auto; } }
+  .left-note { padding:0 20px 14px; font-size:12.5px; line-height:1.5; color:var(--grey); }
+  .left-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:12px 20px; font-size:12px; color:var(--grey); }
+  #left-skip-label[hidden], #left-csv[hidden] { display:none !important; }
+  .user-filters.left-filters { padding-top:14px; }
   .user-actions { display:grid; grid-template-columns:repeat(2,max-content); gap:6px; }
   .user-actions .action-btn { text-align:center; }
   .csv-btn { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; margin-left:auto; }
@@ -920,6 +928,10 @@
     <div class="nav-item" onclick="showPage('installs',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
       App Installs
+    </div>
+    <div class="nav-item" onclick="showPage('leftapp',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Left the App
     </div>
     <div class="nav-section">Communication</div>
     <div class="nav-item" onclick="showPage('notifications',this)">
@@ -1853,6 +1865,41 @@
           <tbody id="py-history-body"></tbody></table>
         </div>
       </div>
+      <!-- LEFT THE APP -->
+      <div class="page" id="page-leftapp">
+        <div class="left-tabs">
+          <button class="left-tab active" data-t="uninstalled" onclick="setLeftTab('uninstalled')">Uninstalled (<span id="left-n-uninstalled">—</span>)</button>
+          <button class="left-tab" data-t="deleted" onclick="setLeftTab('deleted')">Deleted account (<span id="left-n-deleted">—</span>)</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3 id="left-title">Uninstalled the app</h3>
+            <div class="th-tools">
+              <label id="left-skip-label" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="left-skip-minor" checked>Leave under-18s out of the CSV</label>
+              <button class="btn btn-red" id="left-csv" onclick="downloadLeftCsv()">Download CSV</button>
+            </div>
+          </div>
+          <div class="user-filters left-filters">
+            <input id="left-q" placeholder="Search name, mobile or email" oninput="filterLeft()">
+            <select id="left-gender" onchange="filterLeft()"><option value="">Any gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unspecified">Not specified</option></select>
+            <select id="left-state" onchange="document.getElementById('left-city').value='';filterLeft()"><option value="">All states</option></select>
+            <select id="left-city" onchange="filterLeft()"><option value="">All cities</option></select>
+            <select id="left-when" onchange="filterLeft()"><option value="">Left any time</option><option value="7">Left in last 7 days</option><option value="30">Left in last 30 days</option><option value="90">Left in last 90 days</option></select>
+            <button class="btn btn-ghost" onclick="clearLeft()">Clear</button>
+          </div>
+          <div class="left-note" id="left-note"></div>
+          <table><thead><tr><th>User</th><th>Phone</th><th>Gender</th><th>Date of birth</th><th>Place</th><th>Joined</th><th id="left-date-head">Uninstalled on</th><th>Action</th></tr></thead>
+          <tbody id="left-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+          <div class="left-foot">
+            <span id="left-info"></span>
+            <div>
+              <label class="per-page">Rows <select id="left-size" onchange="leftPage=0;renderLeft()"><option>20</option><option selected>40</option><option>60</option><option>80</option><option>100</option><option value="0">All</option></select></label>
+              <button class="btn btn-ghost" onclick="leftPage--;renderLeft()">Prev</button>
+              <button class="btn btn-ghost" onclick="leftPage++;renderLeft()">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <!-- NOTIFICATIONS -->
       <div class="page" id="page-notifications">
         <div class="notif-form">
@@ -2508,7 +2555,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
-  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Installs', users:'Users', activity:'Watch hours', content:'Content', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
+  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Installs', leftapp:'Left the App', users:'Users', activity:'Watch hours', content:'Content', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
   devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
@@ -2527,7 +2574,7 @@ function showPage(name, el) {
   closeDrawer();
   window.scrollTo(0, 0);
   const loaders = {
-    dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, users: loadUsers, activity: loadActivity, content: loadContent, reports: loadReports, subscriptions: loadSubscriptions,
+    dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, leftapp: loadLeftApp, users: loadUsers, activity: loadActivity, content: loadContent, reports: loadReports, subscriptions: loadSubscriptions,
     kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
@@ -2591,7 +2638,7 @@ function refreshCurrentPage() {
   const active = document.querySelector('.nav-item.active');
   const page = active?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
   if (page) {
-    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
+    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,leftapp:loadLeftApp,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
     if (loaders[page]) loaders[page]();
   }
 }
@@ -4767,11 +4814,11 @@ function waButton(phone, name) {
   if (!d) return '';
   return `<button class="action-btn wa-btn" title="Message on WhatsApp" data-wa="${d}" data-name="${escHtml(name || '')}" onclick="event.stopPropagation();openWhatsApp(this.dataset.wa, this.dataset.name)">WhatsApp</button>`;
 }
-function openWhatsApp(digits, name) {
+function openWhatsApp(digits, name, message) {
   if (!/^\d{11,15}$/.test(digits || '')) return;
   const first = String(name || '').trim().split(/\s+/)[0] || 'there';
   const text = prompt(`Message to ${name || 'this user'} on WhatsApp (you can still edit it in WhatsApp before sending):`,
-    `Hi ${first}, this is the ThanQYou team. `);
+    message || `Hi ${first}, this is the ThanQYou team. `);
   if (text === null) return;
   window.open('https://wa.me/' + digits + (text.trim() ? '?text=' + encodeURIComponent(text) : ''), '_blank', 'noopener');
 }
@@ -4967,6 +5014,117 @@ function renderUsers() {
   }).join('');
 }
 
+// ── LEFT THE APP ──────────────────────────────────────
+// Everyone who uninstalled (a push bounced, same rule as App Installs) or
+// deleted their account (until purge-deleted-accounts empties it at 30 days).
+// Deleted accounts are view only: no WhatsApp button, no CSV.
+let leftRows = { uninstalled: [], deleted: [] }, leftTab = 'uninstalled', leftPage = 0;
+const leftOn = u => u.is_deleted ? u.deleted_at : u.fcm_token_invalid_at;
+function ageOf(dob) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dob || '');
+  if (!m) return null;
+  const t = new Date();
+  return t.getFullYear() - m[1] - ((t.getMonth() + 1) * 100 + t.getDate() < m[2] * 100 + +m[3] ? 1 : 0);
+}
+const isMinorUser = u => { const a = ageOf(u.dob); return a !== null && a < 18; };
+async function loadLeftApp() {
+  document.getElementById('left-body').innerHTML = '<tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr>';
+  await Promise.all([ensureAvatars(), loadSocialHandles(), loadBusinessUids()]);
+  const cols = 'select=firebase_uid,display_name,phone,email,gender,dob,state,city,region_source,country_code,account_type,created_at,last_active_at,last_seen_at,is_deleted,deleted_at,purged_at,banned_at,fcm_token_invalid_at';
+  const [gone, del] = await Promise.all([
+    query('users', `${cols}&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true&order=fcm_token_invalid_at.desc,firebase_uid`),
+    query('users', `${cols}&is_deleted=eq.true&purged_at=is.null&order=deleted_at.desc,firebase_uid`)
+  ]);
+  leftRows = { uninstalled: (gone || []).filter(rowMatchesMode), deleted: (del || []).filter(rowMatchesMode) };
+  for (const t in leftRows) document.getElementById('left-n-' + t).textContent = fmtNum(leftRows[t].length);
+  setLeftTab(leftTab);
+}
+function setLeftTab(t) {
+  leftTab = t;
+  const del = t === 'deleted';
+  document.querySelectorAll('.left-tab').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+  document.getElementById('left-title').textContent = del ? 'Deleted their account' : 'Uninstalled the app';
+  document.getElementById('left-date-head').textContent = del ? 'Deleted on' : 'Uninstalled on';
+  document.getElementById('left-csv').hidden = document.getElementById('left-skip-label').hidden = del;
+  document.getElementById('left-note').textContent = del
+    ? 'View only. These people asked us to delete their account, so they must not be messaged. Their details are removed 30 days after deletion. Signing in before then restores the account.'
+    : 'The uninstall date is approximate: it is the day a notification first failed to reach the phone. A few of these may have only logged out.';
+  clearLeft();
+}
+function clearLeft() {
+  ['left-q', 'left-gender', 'left-state', 'left-city', 'left-when'].forEach(id => { document.getElementById(id).value = ''; });
+  filterLeft();
+}
+function filterLeft() { leftPage = 0; fillLeftPlaces(); renderLeft(); }
+function fillLeftPlaces() {
+  const fill = (id, all, rows, get) => {
+    const el = document.getElementById(id), cur = el.value, m = new Map();
+    rows.forEach(u => { const v = String(get(u) || '').trim(), k = v.toLowerCase(); if (k) { const e = m.get(k) || [v, 0]; e[1]++; m.set(k, e); } });
+    el.innerHTML = `<option value="">${all}</option>` + [...m].sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([k, [v, n]]) => `<option value="${escHtml(k)}">${escHtml(v)} (${n})</option>`).join('');
+    el.value = m.has(cur) ? cur : '';
+  };
+  const rows = leftRows[leftTab];
+  fill('left-state', 'All states', rows, u => u.state);
+  const st = document.getElementById('left-state').value;
+  fill('left-city', 'All cities', st ? rows.filter(u => stateOf(u).toLowerCase() === st) : rows, u => u.city);
+}
+function leftFiltered() {
+  const v = id => document.getElementById(id).value;
+  const q = plainLower(v('left-q')).trim(), digits = q.replace(/\D/g, ''), g = v('left-gender'), st = v('left-state'), c = v('left-city'), days = +v('left-when');
+  return leftRows[leftTab].filter(u =>
+    (!q || plainLower(u.display_name).includes(q) || plainLower(u.email).includes(q) || (digits.length >= 3 && String(u.phone || '').replace(/\D/g, '').includes(digits)))
+    && (!g || genderOf(u) === g)
+    && (!st || stateOf(u).toLowerCase() === st)
+    && (!c || cityKey(u) === c)
+    && (!days || Date.now() - new Date(leftOn(u)).getTime() <= days * 864e5));
+}
+function renderLeft() {
+  const rows = leftFiltered(), size = +document.getElementById('left-size').value || rows.length || 1;
+  leftPage = Math.max(0, Math.min(leftPage, Math.ceil(rows.length / size) - 1));
+  const start = leftPage * size, page = rows.slice(start, start + size), del = leftTab === 'deleted';
+  document.getElementById('left-info').textContent = rows.length ? `${start + 1}–${start + page.length} of ${fmtNum(rows.length)}` : '';
+  document.getElementById('left-csv').disabled = !rows.length;
+  document.getElementById('left-body').innerHTML = page.map(u => {
+    const age = ageOf(u.dob), wa = waDigits(u.phone);
+    return `<tr>
+      <td><div class="avatar-cell">${avatarHtml(u.firebase_uid, u.display_name)}<div><div style="font-weight:600">${escHtml(u.display_name || '—')}${u.banned_at ? ' <span class="badge badge-red">Banned</span>' : ''}</div>${socialHandleLine(u.firebase_uid)}</div></div></td>
+      <td style="font-size:12px;white-space:nowrap">${escHtml(u.phone || '—')}${u.email ? `<div class="cell-sub">${escHtml(u.email)}</div>` : ''}</td>
+      <td style="font-size:12px">${GENDER_META[genderOf(u)][0]}</td>
+      <td style="font-size:12px;white-space:nowrap">${escHtml(aadhaarDob(u.dob) || '—')}${age !== null ? `<div class="cell-sub">Age ${age}</div>` : ''}${isMinorUser(u) ? '<span class="badge badge-orange">Under 18</span>' : ''}</td>
+      <td style="font-size:12px">${regionCell(u)}</td>
+      <td style="font-size:12px;white-space:nowrap">${formatDateTime(u.created_at)}</td>
+      <td style="font-size:12px;white-space:nowrap">${del ? '' : '~ '}${formatDateTime(leftOn(u))}</td>
+      <td>${del ? '<span class="cell-sub">Do not contact</span>' : wa ? `<button class="action-btn wa-btn" data-wa="${wa}" data-name="${escHtml(u.display_name || '')}" onclick="leftWhatsApp(this)">WhatsApp</button>` : '—'}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8"><div class="empty-state"><p>Nobody matches</p></div></td></tr>';
+}
+function leftWhatsApp(btn) {
+  const first = btn.dataset.name.trim().split(/\s+/)[0] || 'there';
+  openWhatsApp(btn.dataset.wa, btn.dataset.name, `Hi ${first}, this is the ThanQYou team. We noticed you are no longer using the app. Did something go wrong that we can fix? You can install it again from https://thanqyou.com. If you don't want messages from us, reply STOP.`);
+}
+// Same order as the table. Banned users are left out, and under-18s unless unticked.
+function downloadLeftCsv() {
+  if (leftTab === 'deleted') return;
+  const skip = document.getElementById('left-skip-minor').checked, seen = new Set();
+  const rows = leftFiltered().filter(u => {
+    const d = waDigits(u.phone);
+    if (!d || u.banned_at || (skip && isMinorUser(u)) || seen.has(d)) return false;
+    seen.add(d);
+    return true;
+  });
+  if (!rows.length) { showToast('Nobody to download with these filters', 'error'); return; }
+  const cols = [['Name', u => u.display_name], ['Phone', u => waDigits(u.phone), 'phone'], ['Email', u => u.email], ['Gender', u => GENDER_META[genderOf(u)][0]],
+    ['Date of birth', u => aadhaarDob(u.dob)], ['Age', u => ageOf(u.dob)], ['State', u => u.state], ['City', u => u.city],
+    ['Joined', u => csvDate(u.created_at)], ['Uninstalled on (approx.)', u => csvDate(leftOn(u))]];
+  const lines = [cols.map(c => csvCell(c[0])).join(',')].concat(rows.map(u => cols.map(c => csvCell(c[1](u), c[2])).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `thanqyou-uninstalled-${istToday()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  showToast(`Downloaded ${fmtNum(rows.length)} people`, 'success');
+}
+
 // ── USERS CSV ─────────────────────────────────────────
 // Downloads the filtered Users list with the fields picked here, for uploading
 // to WhatsApp / email tools. Built in the browser from data already loaded.
@@ -4999,6 +5157,13 @@ const CSV_PRESETS = { whatsapp: ['name', 'phone'], email: ['name', 'email'] };
 const CSV_SCOPE = { uninstalled: 'everyone who uninstalled the app, any signup date', inactive: "everyone who hasn't opened the app in 30+ days, any signup date" };
 const CSV_KEY = 'tq_admin_csv_fields';
 
+// Quote every cell; text starting with = + - @ is prefixed so Excel can't run
+// it as a formula (phone numbers are digits only, or start with + by choice)
+function csvCell(v, key) {
+  let t = String(v ?? '');
+  if (key !== 'phone' && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
+  return '"' + t.replace(/"/g, '""') + '"';
+}
 function csvDate(iso) {
   if (!iso) return '';
   const d = new Date(new Date(iso).getTime() + 330 * 60000);
@@ -5069,13 +5234,7 @@ function downloadUsersCsv() {
   const rows = csvRows();
   if (!cols.length || !rows.length) return;
   try { localStorage.setItem(CSV_KEY, JSON.stringify(keys)); } catch (e) {}
-  // Quote every cell; text starting with = + - @ is prefixed so Excel can't run
-  // it as a formula (phone numbers are digits only, or start with + by choice)
-  const cell = (v, key) => {
-    let t = String(v ?? '');
-    if (key !== 'phone' && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
-    return '"' + t.replace(/"/g, '""') + '"';
-  };
+  const cell = csvCell;
   const lines = [cols.map(c => cell(c[1], '')).join(',')]
     .concat(rows.map(u => cols.map(c => cell(c[2](u), c[0])).join(',')));
   const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
