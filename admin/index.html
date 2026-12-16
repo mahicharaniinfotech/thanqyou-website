@@ -2143,7 +2143,7 @@
       <h2 id="gone-title">Accounts that uninstalled</h2>
       <button onclick="closeModal('gone-modal')" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
     </div>
-    <p class="cell-sub" style="margin-bottom:12px">Best-effort estimate. A push to these phones bounced, they have not opened the app since, and the bounce is 3+ days old - so a token rotation or a phone that was briefly offline is not counted. The app was most likely uninstalled (or the person logged out). The date is when we first detected the bounce. They still have an account; if they reinstall and open the app it rejoins the installed list automatically.</p>
+    <p class="cell-sub" style="margin-bottom:12px">Best-effort estimate. A push to these phones bounced, they have not opened the app since, and the bounce is 7+ days old - so a token rotation or a phone that was briefly offline is not counted. The app was most likely uninstalled (or the person logged out). The date is when we first detected the bounce. They still have an account; if they reinstall and open the app it rejoins the installed list automatically.</p>
     <div id="gone-summary"></div>
     <div style="overflow-x:auto;max-height:52vh"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Uninstalled</th></tr></thead><tbody id="gone-body"></tbody></table></div>
   </div>
@@ -4886,18 +4886,18 @@ function filterUsers() { usersCurrentPage = 0; renderUsers(); }
 // come back. To cut those false positives we count someone as uninstalled only
 // when BOTH hold:
 //   1. they have NOT opened the app since the bounce, and
-//   2. the bounce is at least 3 days old (past the token-rotation window).
+//   2. the bounce is at least 7 days old (past the token-rotation window).
 // Opening the app clears the flag server-side, so a live user drops off
 // automatically. Same rule lives in admin_app_overview (the card counts).
 // Inactive = app still installed but not opened in 30+ days.
 // Both list everyone whatever the signup dates, like Deleted accounts.
-const UNINSTALL_GRACE_MS = 3 * 864e5;
+const UNINSTALL_GRACE_MS = 7 * 864e5;
 function isUninstalled(u) {
   if (!u.fcm_token_invalid_at) return false;
   const bounced = new Date(u.fcm_token_invalid_at).getTime();
   const last = u.last_active_at || u.last_seen_at;
   if (last && new Date(last).getTime() >= bounced) return false; // opened since the bounce
-  return Date.now() - bounced >= UNINSTALL_GRACE_MS;             // past the 3-day grace window
+  return Date.now() - bounced >= UNINSTALL_GRACE_MS;             // past the 7-day grace window
 }
 function isInactive30(u) {
   if (isUninstalled(u)) return false;
@@ -5095,7 +5095,7 @@ function setLeftTab(t) {
   document.getElementById('left-csv').hidden = document.getElementById('left-skip-label').hidden = del;
   document.getElementById('left-note').textContent = del
     ? 'View only. These people asked us to delete their account, so they must not be messaged. Their details are removed 30 days after deletion. Signing in before then restores the account.'
-    : 'Best-effort estimate. We list someone only when a push bounced, they have not opened the app since, and the bounce is 3+ days old - this filters out token rotations and phones that were just offline. The date is when the bounce was first detected; a few may have only logged out. Anyone who opens the app again drops off automatically.';
+    : 'Best-effort estimate. We list someone only when a push bounced, they have not opened the app since, and the bounce is 7+ days old - this filters out token rotations and phones that were just offline. The date is when the bounce was first detected; a few may have only logged out. Anyone who opens the app again drops off automatically.';
   clearLeft();
 }
 function clearLeft() {
