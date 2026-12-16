@@ -2143,7 +2143,7 @@
       <h2 id="gone-title">Accounts that uninstalled</h2>
       <button onclick="closeModal('gone-modal')" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
     </div>
-    <p class="cell-sub" style="margin-bottom:12px">A push to these phones bounced - the app was uninstalled or the person logged out. The date is when we detected it. They still have an account; if they reinstall and open the app it rejoins the installed list automatically.</p>
+    <p class="cell-sub" style="margin-bottom:12px">Best-effort estimate. A push to these phones bounced, they have not opened the app since, and the bounce is 3+ days old - so a token rotation or a phone that was briefly offline is not counted. The app was most likely uninstalled (or the person logged out). The date is when we first detected the bounce. They still have an account; if they reinstall and open the app it rejoins the installed list automatically.</p>
     <div id="gone-summary"></div>
     <div style="overflow-x:auto;max-height:52vh"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Uninstalled</th></tr></thead><tbody id="gone-body"></tbody></table></div>
   </div>
@@ -2745,7 +2745,7 @@ async function openUninstalledAccounts() {
   openModal('gone-modal');
   await loadSocialHandles();
   let rows = await query('users', 'select=firebase_uid,display_name,phone,account_type,device_model,platform,os_version,app_version,fcm_token_invalid_at,last_active_at,last_seen_at,created_at&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true&order=fcm_token_invalid_at.desc');
-  rows = (rows || []).filter(rowMatchesMode);
+  rows = (rows || []).filter(u => rowMatchesMode(u) && isUninstalled(u));
   const noun = accountMode === 'business' ? 'business' : 'personal';
   document.getElementById('gone-title').textContent = `${accountMode === 'business' ? 'Business' : 'Personal'} accounts that uninstalled (${fmtNum(rows.length)})`;
 
@@ -4880,12 +4880,27 @@ async function sendThanqyouMessage(btn) {
 
 function filterUsers() { usersCurrentPage = 0; renderUsers(); }
 
-// Uninstalled = our last push to their phone bounced (same rule as App
-// Installs). Inactive = app still installed but not opened in 30+ days.
+// "Uninstalled" is a best-effort guess, not a hard signal: FCM only tells us
+// a push bounced (UNREGISTERED). But FCM also rotates tokens, and a phone that
+// has been offline, battery-optimised or force-stopped can bounce once and
+// come back. To cut those false positives we count someone as uninstalled only
+// when BOTH hold:
+//   1. they have NOT opened the app since the bounce, and
+//   2. the bounce is at least 3 days old (past the token-rotation window).
+// Opening the app clears the flag server-side, so a live user drops off
+// automatically. Same rule lives in admin_app_overview (the card counts).
+// Inactive = app still installed but not opened in 30+ days.
 // Both list everyone whatever the signup dates, like Deleted accounts.
-const isUninstalled = u => !!u.fcm_token_invalid_at;
+const UNINSTALL_GRACE_MS = 3 * 864e5;
+function isUninstalled(u) {
+  if (!u.fcm_token_invalid_at) return false;
+  const bounced = new Date(u.fcm_token_invalid_at).getTime();
+  const last = u.last_active_at || u.last_seen_at;
+  if (last && new Date(last).getTime() >= bounced) return false; // opened since the bounce
+  return Date.now() - bounced >= UNINSTALL_GRACE_MS;             // past the 3-day grace window
+}
 function isInactive30(u) {
-  if (u.fcm_token_invalid_at) return false;
+  if (isUninstalled(u)) return false;
   const last = u.last_active_at || u.last_seen_at;
   return !last || Date.now() - new Date(last).getTime() > 30 * 864e5;
 }
@@ -5067,7 +5082,7 @@ async function loadLeftApp() {
     query('users', `${cols}&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true&order=fcm_token_invalid_at.desc,firebase_uid`),
     query('users', `${cols}&is_deleted=eq.true&purged_at=is.null&order=deleted_at.desc,firebase_uid`)
   ]);
-  leftRows = { uninstalled: (gone || []).filter(rowMatchesMode), deleted: (del || []).filter(rowMatchesMode) };
+  leftRows = { uninstalled: (gone || []).filter(u => rowMatchesMode(u) && isUninstalled(u)), deleted: (del || []).filter(rowMatchesMode) };
   for (const t in leftRows) document.getElementById('left-n-' + t).textContent = fmtNum(leftRows[t].length);
   setLeftTab(leftTab);
 }
@@ -5080,7 +5095,7 @@ function setLeftTab(t) {
   document.getElementById('left-csv').hidden = document.getElementById('left-skip-label').hidden = del;
   document.getElementById('left-note').textContent = del
     ? 'View only. These people asked us to delete their account, so they must not be messaged. Their details are removed 30 days after deletion. Signing in before then restores the account.'
-    : 'The uninstall date is approximate: it is the day a notification first failed to reach the phone. A few of these may have only logged out.';
+    : 'Best-effort estimate. We list someone only when a push bounced, they have not opened the app since, and the bounce is 3+ days old - this filters out token rotations and phones that were just offline. The date is when the bounce was first detected; a few may have only logged out. Anyone who opens the app again drops off automatically.';
   clearLeft();
 }
 function clearLeft() {
