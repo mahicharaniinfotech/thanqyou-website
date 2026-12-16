@@ -4385,14 +4385,17 @@ async function renderDashStats() {
   const today = localDay(new Date());
   const $ = id => document.getElementById(id);
 
-  // "App on phones now" = accounts whose device still accepts our pushes
-  // (app installed, not uninstalled, not deleted), same rule as the App
-  // Installs page. A live state, independent of the date range.
-  const _modeF = accountMode === 'business' ? 'account_type=eq.business' : 'or=(account_type.is.null,account_type.neq.business)';
-  Promise.all([
-    queryCount('users', `${_modeF}&fcm_token=not.is.null&fcm_token_invalid_at=is.null&is_deleted=not.is.true`),
-    queryCount('users', `${_modeF}&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true`)
-  ]).then(([live, gone]) => { $('s-installed').textContent = fmtNum(live); $('s-gone').textContent = fmtNum(gone); }).catch(() => {});
+  // "App on phones now" (reachable) and "Uninstalled" (push bounced). Both are
+  // live states, independent of the date range, so we read them from the same
+  // admin_app_overview RPC the App Installs page uses - that way the two pages
+  // can never show different numbers, and the conservative uninstalled rule
+  // (bounced 7+ days ago AND not opened since) lives in one place (the RPC).
+  rpc('admin_app_overview', { p_from: new Date(0).toISOString(), p_to: new Date().toISOString(), p_account_type: accountMode })
+    .then(d => {
+      const u = (d && d.users) || {};
+      $('s-installed').textContent = fmtNum(u.reachable || 0);
+      $('s-gone').textContent = fmtNum(u.uninstalled || 0);
+    }).catch(() => {});
 
   // Trend window: the selected range, or the 14 days ending at the selected/today date
   let days;
