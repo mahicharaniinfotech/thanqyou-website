@@ -843,6 +843,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
       Content
     </div>
+    <div class="nav-item" onclick="showPage('comments',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Comments
+    </div>
     <div class="nav-item" onclick="showPage('reports',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
       Reports
@@ -1212,6 +1216,7 @@
                 <option value="uploads">Sort: uploads</option>
                 <option value="likes">Sort: likes</option>
                 <option value="plays">Sort: plays</option>
+                <option value="views">Sort: views</option>
                 <option value="last">Sort: last upload</option>
               </select>
               <button class="btn btn-red" onclick="emailCreators()" id="mc-email">Send email</button>
@@ -1219,8 +1224,8 @@
               <button class="btn btn-ghost" onclick="downloadMetricsCSV('creators')">Download CSV</button>
             </div>
           </div>
-          <table><thead><tr><th style="width:28px"><input type="checkbox" id="mc-all" onchange="toggleAllCreators(this.checked)" title="Select all shown"></th><th>Creator</th><th>Email</th><th>Uploads (period)</th><th>Total posts</th><th>Reach</th><th>Plays</th><th>Likes</th><th>Last upload</th><th>Last active</th></tr></thead>
-          <tbody id="mc-body"><tr><td colspan="10"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+          <table><thead><tr><th style="width:28px"><input type="checkbox" id="mc-all" onchange="toggleAllCreators(this.checked)" title="Select all shown"></th><th>Creator</th><th>Email</th><th>Uploads (period)</th><th>Total posts</th><th>Reach</th><th>Plays</th><th title="Total counted views across all this creator's reels">Views</th><th>Likes</th><th>Last upload</th><th>Last active</th></tr></thead>
+          <tbody id="mc-body"><tr><td colspan="11"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
           <div class="pagination"><span id="mc-count">Loading...</span></div>
         </div>
         <p class="metrics-note"><b>Reach</b> = unique people who watched · <b>Plays</b> = every time the reel was started (repeat watches included) · <b>Counted views</b> = views that qualified for the public view counter · Hours are in IST.</p>
@@ -1614,6 +1619,32 @@
             <table><thead><tr><th>Type</th><th>Creator</th><th>Caption</th><th>Length</th><th>Views</th><th>Likes</th><th>Posted</th><th>Actions</th></tr></thead>
             <tbody id="content-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
           </div>
+        </div>
+      </div>
+
+      <!-- COMMENTS (every reel comment, filterable by user and by reel) -->
+      <div class="page" id="page-comments">
+        <div class="dash-head page-head">
+          <div><h2>Comments</h2><p>Every comment and reply left on reels. Filter by who wrote it or which reel it's on.</p></div>
+          <div class="th-tools"><button class="btn btn-red" onclick="loadComments()">Refresh</button></div>
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="ms-val" id="cm-total">—</div><div class="ms-label">Comments</div></div>
+          <div class="mini-stat"><div class="ms-val" id="cm-top">—</div><div class="ms-label">Top-level</div></div>
+          <div class="mini-stat"><div class="ms-val" id="cm-replies">—</div><div class="ms-label">Replies</div></div>
+          <div class="mini-stat"><div class="ms-val" id="cm-deleted">—</div><div class="ms-label">Removed</div></div>
+        </div>
+        <div class="table-card">
+          <div class="table-header" style="flex-wrap:wrap;gap:10px">
+            <h3 id="cm-title">All comments</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><input id="cm-user" placeholder="Filter by user (@handle)..." oninput="renderComments()"></div>
+              <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><input id="cm-reel" placeholder="Filter by reel (caption / @owner)..." oninput="renderComments()"></div>
+              <button class="action-btn" onclick="clearCommentFilters()">Clear</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr><th>User</th><th>Comment</th><th>On reel</th><th>Likes</th><th>Replies</th><th>Posted</th><th>Actions</th></tr></thead>
+          <tbody id="cm-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table></div>
         </div>
       </div>
 
@@ -2555,7 +2586,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
-  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Installs', leftapp:'Left the App', users:'Users', activity:'Watch hours', content:'Content', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
+  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Installs', leftapp:'Left the App', users:'Users', activity:'Watch hours', content:'Content', comments:'Comments', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
   devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
@@ -2574,7 +2605,7 @@ function showPage(name, el) {
   closeDrawer();
   window.scrollTo(0, 0);
   const loaders = {
-    dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, leftapp: loadLeftApp, users: loadUsers, activity: loadActivity, content: loadContent, reports: loadReports, subscriptions: loadSubscriptions,
+    dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, leftapp: loadLeftApp, users: loadUsers, activity: loadActivity, content: loadContent, comments: loadComments, reports: loadReports, subscriptions: loadSubscriptions,
     kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
@@ -3646,13 +3677,13 @@ async function loadMetricsCreators() {
         ...c, name: u.display_name || '', handle: a.username_handle || a.username || s.handle || '',
         email: (u.email || '').trim(), phone: u.phone || '',
         active: [u.last_seen_at, u.last_seen, u.last_active_at].filter(Boolean).sort().pop() || null,
-        uploads: Number(s.posts_uploaded || 0), reach: Number(s.reach || 0), plays: Number(s.plays || 0), likes: Number(s.likes || 0),
+        uploads: Number(s.posts_uploaded || 0), reach: Number(s.reach || 0), plays: Number(s.plays || 0), views: Number(s.views || 0), likes: Number(s.likes || 0),
       };
     });
     mcSelected = new Set();
     renderMetricsCreators();
   } catch (e) {
-    document.getElementById('mc-body').innerHTML = `<tr><td colspan="10"><div class="empty-state"><p>Couldn't load creators: ${escHtml(e.message)}</p></div></td></tr>`;
+    document.getElementById('mc-body').innerHTML = `<tr><td colspan="11"><div class="empty-state"><p>Couldn't load creators: ${escHtml(e.message)}</p></div></td></tr>`;
   }
 }
 
@@ -3665,7 +3696,7 @@ function getFilteredCreators() {
       (seg === 'quiet' && c.total && (!c.last || new Date(c.last) < quietBefore))) &&
     (!q || [c.name, c.handle, c.email].some(v => plainLower(v).includes(q))));
   const t = ts => ts ? new Date(ts).getTime() : 0;
-  const by = { reach: c => [c.reach, c.plays, c.uploads], uploads: c => [c.uploads, c.reach, c.total], likes: c => [c.likes, c.reach], plays: c => [c.plays, c.reach], last: c => [t(c.last)] }[sort];
+  const by = { reach: c => [c.reach, c.plays, c.uploads], uploads: c => [c.uploads, c.reach, c.total], likes: c => [c.likes, c.reach], plays: c => [c.plays, c.reach], views: c => [c.views, c.plays, c.reach], last: c => [t(c.last)] }[sort];
   return rows.sort((a, b) => { const x = by(a), y = by(b); for (let i = 0; i < x.length; i++) if (y[i] !== x[i]) return y[i] - x[i]; return 0; });
 }
 
@@ -3684,7 +3715,7 @@ function renderMetricsCreators() {
   if (!rows.length) {
     const seg = document.getElementById('mc-segment').value;
     const msg = { top: 'No creator got views or likes in this period', active: 'Nobody uploaded in this period', quiet: `Every creator has uploaded in the last ${QUIET_DAYS} days`, all: 'No creators yet' }[seg];
-    body.innerHTML = `<tr><td colspan="10"><div class="empty-state"><p>${metricsCreators.length ? msg : 'No creators yet'}</p></div></td></tr>`;
+    body.innerHTML = `<tr><td colspan="11"><div class="empty-state"><p>${metricsCreators.length ? msg : 'No creators yet'}</p></div></td></tr>`;
     return;
   }
   const id = s => escHtml(s).replace(/'/g, '&#39;');
@@ -3697,6 +3728,7 @@ function renderMetricsCreators() {
     <td>${fmtNum(c.total)}</td>
     <td>${fmtNum(c.reach)}</td>
     <td>${fmtNum(c.plays)}</td>
+    <td class="num-strong">${fmtNum(c.views)}</td>
     <td>${fmtNum(c.likes)}</td>
     <td style="font-size:12px;white-space:nowrap">${c.last ? formatDate(c.last) + agoLine(c.last) : '—'}</td>
     <td style="font-size:12px;white-space:nowrap">${c.active ? formatDate(c.active) + agoLine(c.active) : '—'}</td>
@@ -6812,6 +6844,81 @@ function filterContent(){
       +'<td><div style="display:flex;gap:6px"><button class="action-btn" onclick="viewUpload(\''+p.id+'\')">View</button>'+(isReel?'<button class="action-btn danger" onclick="rejectReel(\''+p.id+'\')">Reject copied</button>':'')+'<button class="action-btn danger" onclick="deletePost(\''+p.id+'\')">Delete</button></div></td></tr>';
   }).join('');
   fillReelLengths();
+}
+
+// ── Comments (every reel comment/reply, filterable by user and by reel) ──
+// Service-role admin read, so deleted comments are visible too (flagged).
+var commentsData = [];
+async function loadComments(){
+  document.getElementById('cm-body').innerHTML = '<tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>';
+  var res = await Promise.all([
+    query('post_comments','select=*&order=created_at.desc'),
+    query('social_accounts','select=social_uid,username_handle,username,social_avatar_url'),
+    query('posts','select=id,caption,social_uid,media_types')
+  ]);
+  commentsData = res[0] || [];
+  (res[1]||[]).forEach(function(a){ allAccounts[a.social_uid] = a; });
+  window._postsById = {}; (res[2]||[]).forEach(function(p){ window._postsById[p.id] = p; });
+  renderComments();
+}
+function clearCommentFilters(){
+  document.getElementById('cm-user').value = '';
+  document.getElementById('cm-reel').value = '';
+  renderComments();
+}
+function filterByUser(h){ document.getElementById('cm-user').value = h; renderComments(); }
+function filterByReel(id){ document.getElementById('cm-reel').value = id; renderComments(); }
+function renderComments(){
+  var uq = plainLower(document.getElementById('cm-user').value);
+  var rq = plainLower(document.getElementById('cm-reel').value);
+  var rows = commentsData.filter(function(c){
+    if(uq){
+      var h = (handleOf(c.social_uid)||'').toLowerCase();
+      if(!(h.includes(uq) || String(c.social_uid||'').toLowerCase().includes(uq))) return false;
+    }
+    if(rq){
+      var p = (window._postsById||{})[c.post_id] || {};
+      var hay = plainLower(p.caption) + ' ' + (handleOf(p.social_uid)||'').toLowerCase() + ' ' + String(c.post_id||'').toLowerCase();
+      if(!hay.includes(rq)) return false;
+    }
+    return true;
+  });
+  // Stats reflect the current filter so numbers match the table
+  document.getElementById('cm-total').textContent = rows.length;
+  document.getElementById('cm-top').textContent = rows.filter(function(c){return !c.parent_comment_id;}).length;
+  document.getElementById('cm-replies').textContent = rows.filter(function(c){return !!c.parent_comment_id;}).length;
+  document.getElementById('cm-deleted').textContent = rows.filter(function(c){return c.is_deleted;}).length;
+  document.getElementById('cm-title').textContent = (uq||rq) ? (rows.length+' comment'+(rows.length===1?'':'s')+' matched') : 'All comments';
+  if(!rows.length){ document.getElementById('cm-body').innerHTML = '<tr><td colspan="7"><div class="empty-state"><p>No comments match these filters</p></div></td></tr>'; return; }
+  document.getElementById('cm-body').innerHTML = rows.map(function(c){
+    var p = (window._postsById||{})[c.post_id] || {};
+    var ownerHandle = handleOf(p.social_uid);
+    var cap = (p.caption||'').trim();
+    var reelLabel = cap ? (cap.length>36 ? cap.substring(0,36)+'…' : cap) : 'reel';
+    var isReply = !!c.parent_comment_id;
+    var h = handleOf(c.social_uid);
+    var badges = (isReply ? '<span class="badge badge-blue">Reply</span> ' : '')
+               + (c.is_deleted ? '<span class="badge badge-orange">Removed</span> ' : '');
+    return '<tr'+(c.is_deleted?' style="opacity:0.55"':'')+'>'
+      + '<td style="white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:7px;cursor:pointer" onclick="filterByUser(\''+escHtml(h)+'\')">'+avatarHtml(c.social_uid, h)+'<span style="font-size:12px;font-weight:600">@'+escHtml(h)+'</span></span></td>'
+      + '<td style="font-size:12.5px;max-width:340px;white-space:normal;overflow-wrap:anywhere">'+badges+escHtml(c.content||'—')+'</td>'
+      + '<td style="font-size:12px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="cursor:pointer;color:var(--red)" onclick="filterByReel(\''+c.post_id+'\')" title="Show only this reel’s comments">'+escHtml(reelLabel)+'</span><div class="cell-sub">by @'+escHtml(ownerHandle)+'</div></td>'
+      + '<td style="color:var(--orange);font-weight:600">'+(c.like_count||0)+'</td>'
+      + '<td>'+(isReply ? '<span class="cell-sub">—</span>' : (c.reply_count||0))+'</td>'
+      + '<td style="font-size:12px;white-space:nowrap">'+formatDateTime(c.created_at)+'</td>'
+      + '<td>'+(c.is_deleted ? '<span class="cell-sub">Removed</span>' : '<button class="action-btn danger" onclick="adminDeleteComment(\''+c.id+'\')">Remove</button>')+'</td>'
+      + '</tr>';
+  }).join('');
+}
+// Soft-delete (is_deleted=true). The after-update trigger recomputes the
+// reel's comment_count and the parent's reply_count, so counts stay correct.
+async function adminDeleteComment(id){
+  if(!confirm('Remove this comment? It will stop showing in the app. This also updates the reel’s comment count.')) return;
+  var ok = await update('post_comments', id, { is_deleted: true });
+  if(!ok){ showToast('Could not remove comment', 'error'); return; }
+  var c = commentsData.find(function(x){return x.id===id;}); if(c) c.is_deleted = true;
+  showToast('Comment removed', 'success');
+  renderComments();
 }
 
 // ── View an upload (watch only) ──
