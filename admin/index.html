@@ -3942,11 +3942,17 @@ function downloadMetricsCSV(kind) {
 // ── SOCIAL HANDLES ────────────────────────────────────
 // firebase_uid -> @username_handle from the user's social profile (if they created one)
 let socialHandles = {};
+// firebase_uid -> username (display username, e.g. "cutie") when it differs from
+// the @handle, so search can find a user by EITHER name. A profile can show one
+// name (username) while reels show another (@username_handle); both are searchable.
+let socialUsernames = {};
 async function loadSocialHandles() {
   const [rows] = await Promise.all([query('social_accounts', 'select=firebase_uid,username_handle,username,location'), ensureAvatars(true)]);
-  socialHandles = {}; socialLocations = {};
+  socialHandles = {}; socialLocations = {}; socialUsernames = {};
   (rows || []).forEach(a => {
     const h = a.username_handle || a.username; if (a.firebase_uid && h) socialHandles[a.firebase_uid] = h;
+    const u = (a.username || '').trim();
+    if (a.firebase_uid && u && u.toLowerCase() !== String(h || '').toLowerCase()) socialUsernames[a.firebase_uid] = u;
     const loc = (a.location || '').trim(); if (a.firebase_uid && loc) socialLocations[a.firebase_uid] = loc;
   });
 }
@@ -4996,7 +5002,8 @@ function getFilteredUsers() {
   // Deleted accounts: never in the counts, listed here whatever the dates
   const base = usersBase(filter);
   return base.filter(u => {
-    const matchSearch = !search || plainLower(u.display_name).includes(search) || (u.phone||'').includes(search) || plainLower(u.email).includes(search) || plainLower(socialHandles[u.firebase_uid]).includes(search.replace(/^@/, '')) || plainLower(u.ty_id).includes(search.replace(/\s/g, '')) || plainLower(u.state).includes(search) || plainLower(u.city).includes(search);
+    const handleSearch = search.replace(/^@/, '');
+    const matchSearch = !search || plainLower(u.display_name).includes(search) || (u.phone||'').includes(search) || plainLower(u.email).includes(search) || plainLower(socialHandles[u.firebase_uid]).includes(handleSearch) || plainLower(socialUsernames[u.firebase_uid]).includes(handleSearch) || plainLower(u.ty_id).includes(search.replace(/\s/g, '')) || plainLower(u.state).includes(search) || plainLower(u.city).includes(search);
     const g = genderOf(u);
     const matchFilter = !filter || ALL_DATES_FILTERS[filter]
       || (filter === 'kyc_pending' && u._kyc && isPendingKYC(u._kyc))
@@ -5521,7 +5528,7 @@ function getFilteredActivity() {
   const times = activityTimeTotals();
   const rows = (f === 'deleted' ? activityDeleted : activityData).filter(u =>
     (!f || f === 'deleted' || (f === 'gone' ? u._gone : (within[f] || [f]).includes(u._status))) &&
-    (!q || [u.display_name, u.email, u.phone, socialHandles[u.firebase_uid]].some(v => plainLower(v).includes(q))));
+    (!q || [u.display_name, u.email, u.phone, socialHandles[u.firebase_uid], socialUsernames[u.firebase_uid]].some(v => plainLower(v).includes(q))));
   const t = ts => ts ? new Date(ts).getTime() : 0;
   if (sort === 'login') rows.sort((a, b) => t(b._login) - t(a._login));
   else if (sort === 'idle') rows.sort((a, b) => t(a._active) - t(b._active));
@@ -6462,7 +6469,7 @@ function renderNotifUserResults() {
   if (!notifUsers) return;
   const q = plainLower(document.getElementById('notif-user-search').value).trim().replace(/^@/, '');
   // Only offer users on the side the Personal/Business toggle is on.
-  const rows = notifUsers.filter(u => rowMatchesMode(u) && (!q || [u.display_name, u.email, u.phone, socialHandles[u.firebase_uid]].some(v => plainLower(v).includes(q)))).slice(0, 20);
+  const rows = notifUsers.filter(u => rowMatchesMode(u) && (!q || [u.display_name, u.email, u.phone, socialHandles[u.firebase_uid], socialUsernames[u.firebase_uid]].some(v => plainLower(v).includes(q)))).slice(0, 20);
   box.classList.toggle('open', !notifPicked || !!q);
   if (!rows.length) { box.innerHTML = '<div class="empty-state" style="padding:14px"><p>No users match</p></div>'; return; }
   box.innerHTML = (q ? '' : '<div class="cell-sub" style="padding:8px 12px 2px">Recently active, type to search</div>') + rows.map(u => {
