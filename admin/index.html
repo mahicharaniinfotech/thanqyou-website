@@ -109,6 +109,7 @@
   .user-filters input:focus { border-color:var(--orange, #f59e0b); }
   .per-page { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--grey); margin-right:10px; }
   .per-page select { background:var(--dark3); border:1px solid var(--dark4); border-radius:8px; padding:5px 8px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:12px; outline:none; cursor:pointer; }
+  @media (min-width:761px) { .gone-table th, .gone-table td { padding-left:10px !important; padding-right:10px !important; } }
   .left-tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
   .left-tab { background:var(--dark2); border:1px solid var(--dark4); border-radius:10px; padding:10px 16px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
   .left-tab.active { border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset; }
@@ -2143,9 +2144,9 @@
       <h2 id="gone-title">Accounts that uninstalled</h2>
       <button onclick="closeModal('gone-modal')" aria-label="Close" style="background:none;border:none;color:var(--grey);cursor:pointer;font-size:20px">×</button>
     </div>
-    <p class="cell-sub" style="margin-bottom:12px">Best-effort estimate. A push to these phones bounced, they have not opened the app since, and the bounce is 7+ days old - so a token rotation or a phone that was briefly offline is not counted. The app was most likely uninstalled (or the person logged out). The date is when we first detected the bounce. They still have an account; if they reinstall and open the app it rejoins the installed list automatically.</p>
+    <p class="cell-sub" style="margin-bottom:12px">People whose phone stopped accepting our notifications and who have not opened the app since. Most uninstalled it; a few only logged out. The date is when we noticed, usually about a day after they last used the app. <b>Recent</b> means noticed in the last 7 days. Anyone who opens the app again leaves this list automatically.</p>
     <div id="gone-summary"></div>
-    <div style="overflow-x:auto;max-height:52vh"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Uninstalled</th></tr></thead><tbody id="gone-body"></tbody></table></div>
+    <div class="gone-table" style="overflow-x:auto;max-height:52vh"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Noticed on</th></tr></thead><tbody id="gone-body"></tbody></table></div>
   </div>
 </div>
 <div class="modal-overlay" id="upload-modal" onclick="if(event.target===this)closeUpload()">
@@ -2792,7 +2793,7 @@ async function openUninstalledAccounts() {
       ${tile(inLast(7), 'Last 7 days')}
       ${tile(inLast(30), 'Last 30 days')}
     </div>
-    <div style="font-size:12px;color:var(--grey);font-weight:600;margin-bottom:6px">Uninstalls per day (last 14 days)</div>
+    <div style="font-size:12px;color:var(--grey);font-weight:600;margin-bottom:6px">Uninstalls noticed per day (last 14 days)</div>
     <div style="display:flex;align-items:flex-end;gap:4px;height:92px;padding:4px 2px 0;border-bottom:1px solid var(--line);margin-bottom:14px">${bars}</div>
     <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:10px">
       <div style="flex:1;min-width:230px">
@@ -2810,7 +2811,7 @@ async function openUninstalledAccounts() {
     <td style="font-size:12px;white-space:nowrap">${escHtml(u.phone || '—')}</td>
     <td style="font-size:12px">${deviceCell(u)}</td>
     <td style="font-size:12px;white-space:nowrap">${escHtml(u.app_version || 'older build')}</td>
-    <td style="font-size:12px;white-space:nowrap">${u.fcm_token_invalid_at ? formatDateTime(u.fcm_token_invalid_at) : '—'}</td>
+    <td style="font-size:12px">${formatDateTime(u.fcm_token_invalid_at)}${recentBadge(u)}</td>
   </tr>`).join('') : `<tr><td colspan="5"><div class="empty-state"><p>No ${noun} accounts have uninstalled</p></div></td></tr>`;
 }
 
@@ -2895,7 +2896,7 @@ function renderInstalls() {
   $('ap-and-active').textContent = gpData && gp.active_installs != null ? fmtNum(gp.active_installs) : '—';
   $('ap-and-active-c').textContent = gpData ? `Play Console, as of ${fmtDay(gp.last_date)}` : gpWait;
   $('ap-and-un').textContent = gpData ? fmtNum(gp.uninstalls_range) : '—';
-  $('ap-and-un-c').textContent = gpData ? `${fmtNum(gp.uninstalls_total)} all time` : `${gpWait} · ${fmtNum(u.uninstalled)} push bounced`;
+  $('ap-and-un-c').textContent = gpData ? `${fmtNum(gp.uninstalls_total)} all time` : gpWait;
 
   const byDay = {};
   (d.daily || []).forEach(r => { (byDay[r.day] = byDay[r.day] || { android: 0, ios: 0 })[r.store === 'google_play' ? 'android' : 'ios'] = r.downloads || 0; });
@@ -2919,7 +2920,10 @@ function renderInstalls() {
   $('ap-ios').textContent = fmtNum(u.ios);
   $('ap-unknown').textContent = fmtNum(u.unknown);
   $('ap-reach').textContent = fmtNum(u.reachable);
-  $('ap-gone').textContent = fmtNum(u.uninstalled);
+  countUninstalled().then(n => {
+    $('ap-gone').textContent = fmtNum(n);
+    if (!gpData) $('ap-and-un-c').textContent = `${gpWait} · ${fmtNum(n)} push bounced`;
+  }).catch(() => {});
   loadDeletedCount();
 
   $('ap-online').textContent = fmtNum(u.online);
@@ -3055,7 +3059,7 @@ async function loadBizOverview() {
   // (same push-reachable rule as the App Installs page). A live state.
   Promise.all([
     queryCount('users', 'account_type=eq.business&fcm_token=not.is.null&fcm_token_invalid_at=is.null&is_deleted=not.is.true'),
-    queryCount('users', 'account_type=eq.business&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true')
+    countUninstalled()
   ]).then(([live, gone]) => { $('bz-installed').textContent = fmtNum(live); $('bz-gone').textContent = fmtNum(gone); }).catch(() => {});
   const newInRange = list.filter(b => inDayRange(b.profile_created_at || b.signed_up_at, from, to)).length;
   const complete = list.filter(b => b.business_name);
@@ -4392,16 +4396,14 @@ async function renderDashStats() {
   const $ = id => document.getElementById(id);
 
   // "App on phones now" (reachable) and "Uninstalled" (push bounced). Both are
-  // live states, independent of the date range, so we read them from the same
-  // admin_app_overview RPC the App Installs page uses - that way the two pages
-  // can never show different numbers, and the conservative uninstalled rule
-  // (bounced 7+ days ago AND not opened since) lives in one place (the RPC).
+  // live states, independent of the date range. App Installs reads them the
+  // same way (RPC for reachable, countUninstalled for uninstalled).
   rpc('admin_app_overview', { p_from: new Date(0).toISOString(), p_to: new Date().toISOString(), p_account_type: accountMode })
     .then(d => {
       const u = (d && d.users) || {};
       $('s-installed').textContent = fmtNum(u.reachable || 0);
-      $('s-gone').textContent = fmtNum(u.uninstalled || 0);
     }).catch(() => {});
+  countUninstalled().then(n => { $('s-gone').textContent = fmtNum(n); }).catch(() => {});
 
   // Trend window: the selected range, or the 14 days ending at the selected/today date
   let days;
@@ -4889,24 +4891,25 @@ async function sendThanqyouMessage(btn) {
 
 function filterUsers() { usersCurrentPage = 0; renderUsers(); }
 
-// "Uninstalled" is a best-effort guess, not a hard signal: FCM only tells us
-// a push bounced (UNREGISTERED). But FCM also rotates tokens, and a phone that
-// has been offline, battery-optimised or force-stopped can bounce once and
-// come back. To cut those false positives we count someone as uninstalled only
-// when BOTH hold:
-//   1. they have NOT opened the app since the bounce, and
-//   2. the bounce is at least 7 days old (past the token-rotation window).
-// Opening the app clears the flag server-side, so a live user drops off
-// automatically. Same rule lives in admin_app_overview (the card counts).
+// Uninstalled = a push to their phone bounced (UNREGISTERED) and they haven't
+// opened the app since. Counted straight away, so these lists always add up
+// with "App on phones now", which drops the moment a push bounces. A bounce
+// can occasionally be a token rotation, so the first 7 days are marked
+// "Recent" (isRecentBounce); opening the app clears the flag and the person
+// drops off. The card counts use this same rule (countUninstalled).
 // Inactive = app still installed but not opened in 30+ days.
 // Both list everyone whatever the signup dates, like Deleted accounts.
-const UNINSTALL_GRACE_MS = 7 * 864e5;
+const RECENT_BOUNCE_MS = 7 * 864e5;
 function isUninstalled(u) {
   if (!u.fcm_token_invalid_at) return false;
-  const bounced = new Date(u.fcm_token_invalid_at).getTime();
-  const last = u.last_active_at || u.last_seen_at;
-  if (last && new Date(last).getTime() >= bounced) return false; // opened since the bounce
-  return Date.now() - bounced >= UNINSTALL_GRACE_MS;             // past the 7-day grace window
+  const last = Math.max(...[u.last_active_at, u.last_seen_at].map(t => t ? new Date(t).getTime() : 0));
+  return last < new Date(u.fcm_token_invalid_at).getTime();
+}
+const isRecentBounce = u => Date.now() - new Date(u.fcm_token_invalid_at).getTime() < RECENT_BOUNCE_MS;
+const recentBadge = u => isRecentBounce(u) ? '<div><span class="badge badge-orange" title="Detected in the last 7 days. A few of these come back.">Recent</span></div>' : '';
+async function countUninstalled() {
+  const rows = await query('users', 'select=firebase_uid,account_type,last_active_at,last_seen_at,fcm_token_invalid_at&fcm_token_invalid_at=not.is.null&is_deleted=not.is.true&order=firebase_uid');
+  return (rows || []).filter(u => rowMatchesMode(u) && isUninstalled(u)).length;
 }
 function isInactive30(u) {
   if (isUninstalled(u)) return false;
@@ -5105,7 +5108,7 @@ function setLeftTab(t) {
   document.getElementById('left-csv').hidden = document.getElementById('left-skip-label').hidden = del;
   document.getElementById('left-note').textContent = del
     ? 'View only. These people asked us to delete their account, so they must not be messaged. Their details are removed 30 days after deletion. Signing in before then restores the account.'
-    : 'Best-effort estimate. We list someone only when a push bounced, they have not opened the app since, and the bounce is 7+ days old - this filters out token rotations and phones that were just offline. The date is when the bounce was first detected; a few may have only logged out. Anyone who opens the app again drops off automatically.';
+    : 'The date is when we noticed: a notification failed to reach the phone and they have not opened the app since. "Recent" means noticed in the last 7 days. A few may have only logged out. Anyone who opens the app again leaves this list automatically.';
   clearLeft();
 }
 function clearLeft() {
@@ -5150,7 +5153,7 @@ function renderLeft() {
       <td style="font-size:12px;white-space:nowrap">${escHtml(aadhaarDob(u.dob) || '—')}${age !== null ? `<div class="cell-sub">Age ${age}</div>` : ''}${isMinorUser(u) ? '<span class="badge badge-orange">Under 18</span>' : ''}</td>
       <td style="font-size:12px">${regionCell(u)}</td>
       <td style="font-size:12px;white-space:nowrap">${formatDateTime(u.created_at)}</td>
-      <td style="font-size:12px;white-space:nowrap">${del ? '' : '~ '}${formatDateTime(leftOn(u))}</td>
+      <td style="font-size:12px;white-space:nowrap">${del ? '' : '~ '}${formatDateTime(leftOn(u))}${del ? '' : recentBadge(u)}</td>
       <td>${del ? '<span class="cell-sub">Do not contact</span>' : wa ? `<button class="action-btn wa-btn" data-wa="${wa}" data-name="${escHtml(u.display_name || '')}" onclick="leftWhatsApp(this)">WhatsApp</button>` : '—'}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="8"><div class="empty-state"><p>Nobody matches</p></div></td></tr>';
