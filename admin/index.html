@@ -963,11 +963,7 @@
     <div class="nav-section">App</div>
     <div class="nav-item" onclick="showPage('installs',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-      App Installs
-    </div>
-    <div class="nav-item" onclick="showPage('leftapp',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-      Left the App
+      App Count
     </div>
     <div class="nav-section">Communication</div>
     <div class="nav-item" onclick="showPage('notifications',this)">
@@ -1133,14 +1129,6 @@
               <div class="cr-bar"><span id="s-watch-bar" style="width:0"></span></div>
               <div class="watch-foot"><span class="cr-sub" id="s-watch-sub"></span><button class="goal-link" onclick="openWatchList()">See users ›</button></div>
             </div>
-          </div>
-          <div class="stat-card">
-            <div class="kpi-top">
-              <div><div class="stat-label">App on phones now</div><div class="stat-value" id="s-installed">—</div></div>
-              <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/></svg></div>
-            </div>
-            <div class="kpi-foot"><span class="stat-change">Accounts whose phone still has the app (not uninstalled, not deleted)</span></div>
-            <div class="watch-foot" style="margin-top:10px"><button class="goal-link" onclick="openLiveAccounts()">See who has it ›</button><button class="goal-link" onclick="openUninstalledAccounts()">Uninstalled <b id="s-gone">—</b> ›</button></div>
           </div>
         </div>
 
@@ -1379,9 +1367,15 @@
       <!-- APP INSTALLS -->
       <div class="page" id="page-installs">
         <div class="dash-head page-head">
-          <div><h2>App installs &amp; activity</h2><p id="apps-range-label">This month</p></div>
-          <div class="dash-filter" data-range="apps" data-default="month"></div>
+          <div><h2>App count</h2><p id="apps-range-label">This month</p></div>
+          <div class="dash-filter" id="apps-filter" data-range="apps" data-default="month"></div>
         </div>
+        <div class="seg metrics-tabs" id="app-tabs" role="tablist" aria-label="App count view">
+          <button class="active" data-tab="installs" onclick="setAppTab('installs')">Installs &amp; activity</button>
+          <button data-tab="phones" onclick="setAppTab('phones')">On phones now (<span id="ac-n-phones">—</span>)</button>
+          <button data-tab="left" onclick="setAppTab('left')">Left the app (<span id="ac-n-left">—</span>)</button>
+        </div>
+        <div id="ac-installs">
         <div class="section-bar">
           <h3>Store downloads</h3>
           <span class="cell-sub" id="apps-store-scope"></span>
@@ -1409,9 +1403,9 @@
           <div class="mini-stat"><div class="ms-val" id="ap-android">—</div><div class="ms-label">Android users</div></div>
           <div class="mini-stat"><div class="ms-val" id="ap-ios">—</div><div class="ms-label">iOS users</div></div>
           <div class="mini-stat"><div class="ms-val" id="ap-unknown">—</div><div class="ms-label">Platform not yet known</div></div>
-          <button class="mini-stat ap-deleted-card" onclick="openLiveAccounts()" title="See every account that still has the app installed"><div class="ms-val" id="ap-reach">—</div><div class="ms-label">App still installed (push reachable) ›</div></button>
-          <button class="mini-stat ap-deleted-card" onclick="openUninstalledAccounts()" title="See every account that uninstalled or logged out"><div class="ms-val" id="ap-gone">—</div><div class="ms-label">Uninstalled (push bounced) ›</div></button>
-          <button class="mini-stat ap-deleted-card" onclick="openDeletedAccounts()" title="See every deleted account"><div class="ms-val" id="ap-deleted">—</div><div class="ms-label">Deleted accounts ›</div></button>
+          <button class="mini-stat ap-deleted-card" onclick="setAppTab('phones')" title="See every account that still has the app installed"><div class="ms-val" id="ap-reach">—</div><div class="ms-label">App still installed (push reachable) ›</div></button>
+          <button class="mini-stat ap-deleted-card" onclick="setAppTab('left');setLeftTab('uninstalled')" title="See every account that uninstalled or logged out"><div class="ms-val" id="ap-gone">—</div><div class="ms-label">Uninstalled (push bounced) ›</div></button>
+          <button class="mini-stat ap-deleted-card" onclick="setAppTab('left');setLeftTab('deleted')" title="See every deleted account"><div class="ms-val" id="ap-deleted">—</div><div class="ms-label">Deleted accounts ›</div></button>
         </div>
 
         <div class="section-bar"><h3>Who is using the app</h3><span class="cell-sub" id="apps-active-scope"></span></div>
@@ -1435,7 +1429,56 @@
             <div class="breakdown" id="ap-versions"></div>
           </div>
         </div>
-        <p class="metrics-note"><b>Downloads</b> and <b>installed on Android phones</b> come straight from Google Play Console and App Store Connect (Apple does not report uninstalls or installed devices). <b>Platform</b> and <b>app version</b> are reported by the app from build 1.0.0+19, so users on older builds show as "not yet known" until they update. <b>Still installed</b> counts users whose phone still accepts push notifications; <b>uninstalled</b> counts phones where a push bounced because the app was removed. <b>Online right now</b> = app open in the foreground.</p>
+        <p class="metrics-note" id="ac-installs-note"><b>Downloads</b> and <b>installed on Android phones</b> come straight from Google Play Console and App Store Connect (Apple does not report uninstalls or installed devices). <b>Platform</b> and <b>app version</b> are reported by the app from build 1.0.0+19, so users on older builds show as "not yet known" until they update. <b>Still installed</b> counts users whose phone still accepts push notifications; <b>uninstalled</b> counts phones where a push bounced because the app was removed. <b>Online right now</b> = app open in the foreground.</p>
+        </div>
+        <div id="ac-phones" hidden>
+          <div class="table-card">
+            <div class="table-header">
+              <h3 id="ac-phones-title">Accounts with the app on their phone</h3>
+              <div class="th-tools">
+                <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="ac-phones-q" placeholder="Search name, mobile or @handle" oninput="renderPhonesNow()"></div>
+              </div>
+            </div>
+            <div class="left-note">People whose phone still accepts our notifications, so the app is on their device (not uninstalled, not deleted). A phone that uninstalls or logs out drops off this list the next time a notification bounces.</div>
+            <div style="overflow-x:auto"><table><thead><tr><th>User</th><th>Phone</th><th>Device</th><th>App version</th><th>Last opened</th><th>Joined</th></tr></thead>
+            <tbody id="ac-phones-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table></div>
+            <div class="left-foot"><span id="ac-phones-info"></span></div>
+          </div>
+        </div>
+        <div id="ac-left" hidden>
+        <div class="left-tabs" id="left-tabs">
+          <button class="left-tab active" data-t="uninstalled" onclick="setLeftTab('uninstalled')">Uninstalled (<span id="left-n-uninstalled">—</span>)</button>
+          <button class="left-tab" data-t="deleted" onclick="setLeftTab('deleted')">Deleted account (<span id="left-n-deleted">—</span>)</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3 id="left-title">Uninstalled the app</h3>
+            <div class="th-tools">
+              <label id="left-skip-label" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="left-skip-minor" checked>Leave under-18s out of the CSV</label>
+              <button class="btn btn-red" id="left-csv" onclick="downloadLeftCsv()">Download CSV</button>
+            </div>
+          </div>
+          <div class="user-filters left-filters">
+            <input id="left-q" placeholder="Search name, mobile or email" oninput="filterLeft()">
+            <select id="left-gender" onchange="filterLeft()"><option value="">Any gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unspecified">Not specified</option></select>
+            <select id="left-state" onchange="document.getElementById('left-city').value='';filterLeft()"><option value="">All states</option></select>
+            <select id="left-city" onchange="filterLeft()"><option value="">All cities</option></select>
+            <select id="left-when" onchange="filterLeft()"><option value="">Left any time</option><option value="7">Left in last 7 days</option><option value="30">Left in last 30 days</option><option value="90">Left in last 90 days</option></select>
+            <button class="btn btn-ghost" onclick="clearLeft()">Clear</button>
+          </div>
+          <div class="left-note" id="left-note"></div>
+          <table><thead><tr><th>User</th><th>Phone</th><th>Gender</th><th>Date of birth</th><th>Place</th><th>Joined</th><th id="left-date-head">Uninstalled on</th></tr></thead>
+          <tbody id="left-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+          <div class="left-foot">
+            <span id="left-info"></span>
+            <div>
+              <label class="per-page">Rows <select id="left-size" onchange="leftPage=0;renderLeft()"><option>20</option><option selected>40</option><option>60</option><option>80</option><option>100</option><option value="0">All</option></select></label>
+              <button class="btn btn-ghost" onclick="leftPage--;renderLeft()">Prev</button>
+              <button class="btn btn-ghost" onclick="leftPage++;renderLeft()">Next</button>
+            </div>
+          </div>
+        </div>
+        </div>
       </div>
 
       <!-- USERS -->
@@ -1978,40 +2021,6 @@
         </div>
       </div>
       <!-- LEFT THE APP -->
-      <div class="page" id="page-leftapp">
-        <div class="left-tabs">
-          <button class="left-tab active" data-t="uninstalled" onclick="setLeftTab('uninstalled')">Uninstalled (<span id="left-n-uninstalled">—</span>)</button>
-          <button class="left-tab" data-t="deleted" onclick="setLeftTab('deleted')">Deleted account (<span id="left-n-deleted">—</span>)</button>
-        </div>
-        <div class="table-card">
-          <div class="table-header">
-            <h3 id="left-title">Uninstalled the app</h3>
-            <div class="th-tools">
-              <label id="left-skip-label" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="left-skip-minor" checked>Leave under-18s out of the CSV</label>
-              <button class="btn btn-red" id="left-csv" onclick="downloadLeftCsv()">Download CSV</button>
-            </div>
-          </div>
-          <div class="user-filters left-filters">
-            <input id="left-q" placeholder="Search name, mobile or email" oninput="filterLeft()">
-            <select id="left-gender" onchange="filterLeft()"><option value="">Any gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unspecified">Not specified</option></select>
-            <select id="left-state" onchange="document.getElementById('left-city').value='';filterLeft()"><option value="">All states</option></select>
-            <select id="left-city" onchange="filterLeft()"><option value="">All cities</option></select>
-            <select id="left-when" onchange="filterLeft()"><option value="">Left any time</option><option value="7">Left in last 7 days</option><option value="30">Left in last 30 days</option><option value="90">Left in last 90 days</option></select>
-            <button class="btn btn-ghost" onclick="clearLeft()">Clear</button>
-          </div>
-          <div class="left-note" id="left-note"></div>
-          <table><thead><tr><th>User</th><th>Phone</th><th>Gender</th><th>Date of birth</th><th>Place</th><th>Joined</th><th id="left-date-head">Uninstalled on</th></tr></thead>
-          <tbody id="left-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
-          <div class="left-foot">
-            <span id="left-info"></span>
-            <div>
-              <label class="per-page">Rows <select id="left-size" onchange="leftPage=0;renderLeft()"><option>20</option><option selected>40</option><option>60</option><option>80</option><option>100</option><option value="0">All</option></select></label>
-              <button class="btn btn-ghost" onclick="leftPage--;renderLeft()">Prev</button>
-              <button class="btn btn-ghost" onclick="leftPage++;renderLeft()">Next</button>
-            </div>
-          </div>
-        </div>
-      </div>
       <!-- NOTIFICATIONS -->
       <div class="page" id="page-notifications">
         <div class="notif-form">
@@ -2667,7 +2676,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
-  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Installs', leftapp:'Left the App', users:'Users', activity:'Watch hours', content:'Content', comments:'Comments', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
+  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Count', users:'Users', activity:'Watch hours', content:'Content', comments:'Comments', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
   devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', insights:'User Insights', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
@@ -2686,7 +2695,7 @@ function showPage(name, el) {
   closeDrawer();
   window.scrollTo(0, 0);
   const loaders = {
-    dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, leftapp: loadLeftApp, users: loadUsers, activity: loadActivity, content: loadContent, comments: loadComments, reports: loadReports, subscriptions: loadSubscriptions,
+    dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, users: loadUsers, activity: loadActivity, content: loadContent, comments: loadComments, reports: loadReports, subscriptions: loadSubscriptions,
     kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, insights: loadInsights, bankdetails: loadBankDetails, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
@@ -2750,7 +2759,7 @@ function refreshCurrentPage() {
   const active = document.querySelector('.nav-item.active');
   const page = active?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
   if (page) {
-    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,leftapp:loadLeftApp,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,insights:loadInsights,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
+    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,insights:loadInsights,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
     if (loaders[page]) loaders[page]();
   }
 }
@@ -2770,7 +2779,46 @@ function timeAgo(ts) {
 }
 const splitLine = (a, i) => `Android ${fmtNum(a)} · iOS ${fmtNum(i)}`;
 
+// App Count = installs & activity + who has the app on their phone now +
+// who left (uninstalled / deleted). The two lists load alongside the stats.
+let appTab = 'installs', phonesNow = [];
+function setAppTab(t) {
+  appTab = t;
+  document.querySelectorAll('#app-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  ['installs', 'phones', 'left'].forEach(k => { document.getElementById('ac-' + k).hidden = k !== t; });
+  document.getElementById('apps-filter').style.visibility = t === 'installs' ? '' : 'hidden';
+  document.getElementById('apps-range-label').hidden = t !== 'installs';
+}
+async function loadPhonesNow() {
+  document.getElementById('ac-phones-body').innerHTML = '<tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>';
+  await loadSocialHandles();
+  const rows = await query('users', 'select=firebase_uid,display_name,phone,account_type,device_model,platform,os_version,app_version,fcm_token,fcm_token_invalid_at,last_active_at,last_seen_at,created_at&fcm_token=not.is.null&fcm_token_invalid_at=is.null&is_deleted=not.is.true&order=last_active_at.desc.nullslast');
+  phonesNow = (rows || []).filter(u => (u.fcm_token || '') !== '' && rowMatchesMode(u));
+  document.getElementById('ac-n-phones').textContent = fmtNum(phonesNow.length);
+  document.getElementById('ac-phones-title').textContent = `${accountMode === 'business' ? 'Business' : 'Personal'} accounts with the app on their phone (${fmtNum(phonesNow.length)})`;
+  renderPhonesNow();
+}
+function renderPhonesNow() {
+  const q = plainLower(document.getElementById('ac-phones-q').value.trim()).replace(/^@/, ''), digits = q.replace(/\D/g, '');
+  const rows = phonesNow.filter(u => !q || plainLower(u.display_name).includes(q) || plainLower(socialHandleLine(u.firebase_uid)).includes(q)
+    || (digits.length >= 4 && String(u.phone || '').replace(/\D/g, '').includes(digits)));
+  document.getElementById('ac-phones-info').textContent = q ? `${fmtNum(rows.length)} of ${fmtNum(phonesNow.length)}` : '';
+  const shown = rows.slice(0, 500);
+  document.getElementById('ac-phones-body').innerHTML = shown.length ? shown.map(u => `<tr>
+    <td><div class="avatar-cell">${avatarHtml(u.firebase_uid, u.display_name)}<div><div style="font-weight:600">${escHtml(u.display_name || '—')}${u.account_type === 'business' ? ' <span class="badge badge-purple">Business</span>' : ''}</div>${socialHandleLine(u.firebase_uid)}</div></div></td>
+    <td style="font-size:12px;white-space:nowrap">${escHtml(u.phone || '—')}</td>
+    <td style="font-size:12px">${deviceCell(u)}</td>
+    <td style="font-size:12px;white-space:nowrap">${escHtml(u.app_version || 'older build')}</td>
+    <td style="font-size:12px;white-space:nowrap">${(u.last_active_at || u.last_seen_at) ? timeAgo(u.last_active_at || u.last_seen_at) : '—'}</td>
+    <td style="font-size:12px;white-space:nowrap">${formatDate(u.created_at)}</td>
+  </tr>`).join('') + (rows.length > shown.length ? `<tr><td colspan="6" class="cell-sub" style="text-align:center">Showing the 500 most recently active. Search to find anyone else.</td></tr>` : '')
+    : '<tr><td colspan="6"><div class="empty-state"><p>Nobody matches</p></div></td></tr>';
+}
+
 async function loadInstalls() {
+  setAppTab(appTab);
+  loadPhonesNow();
+  loadLeftApp();
   await ensureAvatars();
   const { from, to } = getRange('apps');
   document.getElementById('apps-range-label').textContent = `Store downloads for ${rangeLabel(from, to)} · user activity as of now`;
@@ -4503,16 +4551,6 @@ async function renderDashStats() {
   const today = localDay(new Date());
   const $ = id => document.getElementById(id);
 
-  // "App on phones now" (reachable) and "Uninstalled" (push bounced). Both are
-  // live states, independent of the date range. App Installs reads them the
-  // same way (RPC for reachable, countUninstalled for uninstalled).
-  rpc('admin_app_overview', { p_from: new Date(0).toISOString(), p_to: new Date().toISOString(), p_account_type: accountMode })
-    .then(d => {
-      const u = (d && d.users) || {};
-      $('s-installed').textContent = fmtNum(u.reachable || 0);
-    }).catch(() => {});
-  countUninstalled().then(n => { $('s-gone').textContent = fmtNum(n); }).catch(() => {});
-
   // Trend window: the selected range, or the 14 days ending at the selected/today date
   let days;
   if (from && to && from !== to) days = dayList(from, to);
@@ -5187,12 +5225,13 @@ async function loadLeftApp() {
   ]);
   leftRows = { uninstalled: (gone || []).filter(u => rowMatchesMode(u) && isUninstalled(u)), deleted: (del || []).filter(rowMatchesMode) };
   for (const t in leftRows) document.getElementById('left-n-' + t).textContent = fmtNum(leftRows[t].length);
+  document.getElementById('ac-n-left').textContent = fmtNum(leftRows.uninstalled.length + leftRows.deleted.length);
   setLeftTab(leftTab);
 }
 function setLeftTab(t) {
   leftTab = t;
   const del = t === 'deleted';
-  document.querySelectorAll('.left-tab').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+  document.querySelectorAll('#left-tabs .left-tab').forEach(b => b.classList.toggle('active', b.dataset.t === t));
   document.getElementById('left-title').textContent = del ? 'Deleted their account' : 'Uninstalled the app';
   document.getElementById('left-date-head').textContent = del ? 'Deleted on' : 'Uninstalled on';
   document.getElementById('left-csv').hidden = document.getElementById('left-skip-label').hidden = del;
