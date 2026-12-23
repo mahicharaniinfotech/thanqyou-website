@@ -864,21 +864,9 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       Users
     </div>
-    <div class="nav-item" onclick="showPage('activity',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      Watch hours
-    </div>
     <div class="nav-item" onclick="showPage('content',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
       Content
-    </div>
-    <div class="nav-item" onclick="showPage('comments',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      Comments
-    </div>
-    <div class="nav-item" onclick="showPage('reports',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-      Reports
     </div>
     <div class="nav-item" onclick="showPage('kyc',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
@@ -947,10 +935,6 @@
     <div class="nav-item" onclick="showPage('users',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       Users
-    </div>
-    <div class="nav-item" onclick="showPage('activity',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      Watch hours
     </div>
     <div class="nav-item" onclick="showPage('content',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
@@ -1486,6 +1470,7 @@
       <div class="page" id="page-users">
         <div class="seg metrics-tabs users-tabs" id="users-tabs" role="tablist" aria-label="Users view">
           <button class="active" data-tab="list" onclick="setUsersTab('list')">All users</button>
+          <button data-tab="watch" onclick="setUsersTab('watch')">Watch hours</button>
           <button class="ins-tab" data-tab="insights" onclick="setUsersTab('insights')">User insights <span class="ins-new">One person, everything</span></button>
         </div>
         <div id="us-list">
@@ -1533,70 +1518,7 @@
           <div class="pagination"><span id="users-count">Loading...</span><div class="pag-btns"><label class="per-page">Show <select id="users-per-page" onchange="setUsersPerPage(this.value)"><option value="20">20</option><option value="40">40</option><option value="60">60</option><option value="80">80</option><option value="100">100</option><option value="all">All</option></select> per page</label><button class="pag-btn" onclick="usersPage(-1)">← Prev</button><button class="pag-btn active" id="users-page-num">1</button><button class="pag-btn" onclick="usersPage(1)">Next →</button></div></div>
         </div>
       </div>
-        <div id="us-insights" class="ins-zone" hidden>
-        <div class="ins-pick">
-          <input id="ins-search" placeholder="Search a user by name, mobile, @handle or ThanqYou ID..." autocomplete="off" oninput="insSearch()" onfocus="insSearch()">
-          <div class="ins-results" id="ins-results" hidden></div>
-        </div>
-        <div id="ins-empty" class="empty-state" style="margin-top:30px"><p>Pick a user to see everything about them: how they joined, time in the app, what they post and how it does, their earnings, and how it all changes over time. You can also press <b>Insights</b> next to anyone on the Users page.</p></div>
-        <div id="ins-main" hidden>
-          <div class="ins-head" id="ins-head"></div>
-          <div class="dash-head page-head" style="margin-bottom:10px">
-            <div><p id="ins-range-label"></p></div>
-            <div class="dash-filter" data-range="ins" data-default="30d" data-presets="ins"></div>
-          </div>
-          <div class="left-tabs" id="ins-tabs">
-            <button class="left-tab active" data-t="overview" onclick="setInsTab('overview')">Overview</button>
-            <button class="left-tab" data-t="activity" onclick="setInsTab('activity')">Time &amp; activity</button>
-            <button class="left-tab" data-t="content" onclick="setInsTab('content')">Content</button>
-            <button class="left-tab" data-t="earnings" onclick="setInsTab('earnings')">Earnings</button>
-            <button class="left-tab" data-t="social" onclick="setInsTab('social')">Followers &amp; reach</button>
-            <button class="left-tab" data-t="account" onclick="setInsTab('account')">Account details</button>
-          </div>
-          <div id="ins-body"><div class="loading"><div class="spinner"></div></div></div>
-        </div>
-        </div>
-      </div>
-
-      <!-- LAST LOGIN & ACTIVITY -->
-      <div class="page" id="page-chats">
-        <div class="dash-head page-head">
-          <div><h2>Chats, calls &amp; groups</h2><p id="chats-range-label">Last 7 days</p></div>
-          <div class="dash-filter" data-range="chats" data-default="7d"></div>
-        </div>
-        <div class="mini-stats">
-          <div class="mini-stat"><div class="ms-val" id="ch-users">—</div><div class="ms-label">Users chatting</div><div class="ms-sub" id="ch-users-sub"></div></div>
-          <div class="mini-stat"><div class="ms-val" id="ch-msgs">—</div><div class="ms-label">Messages sent</div><div class="ms-sub" id="ch-msgs-sub"></div></div>
-          <div class="mini-stat"><div class="ms-val" id="ch-convs">—</div><div class="ms-label">Active 1:1 chats</div><div class="ms-sub" id="ch-convs-sub"></div></div>
-          <div class="mini-stat"><div class="ms-val" id="ch-groups">—</div><div class="ms-label">Groups</div><div class="ms-sub" id="ch-groups-sub"></div></div>
-          <div class="mini-stat"><div class="ms-val" id="ch-calls">—</div><div class="ms-label">Calls</div><div class="ms-sub" id="ch-calls-sub"></div></div>
-          <div class="mini-stat"><div class="ms-val" id="ch-online">—</div><div class="ms-label">Online now</div><div class="ms-sub" id="ch-online-sub"></div></div>
-        </div>
-        <p class="chat-note">Counts and times only - message content is never read here (chats are end-to-end encrypted). Social DMs are not included.</p>
-        <div class="table-card">
-          <div class="table-header">
-            <h3>Chat users</h3>
-            <div class="search-box">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-              <input id="ch-search" placeholder="Search name, @username, phone..." oninput="renderChats()">
-            </div>
-            <select id="ch-filter" class="tool-select" onchange="renderChats()">
-              <option value="used">Used chat or calls</option>
-              <option value="range">Active in this period</option>
-              <option value="all">Everyone</option>
-            </select>
-            <select id="ch-sort" class="tool-select" onchange="renderChats()">
-              <option value="recent">Most recent activity</option>
-              <option value="msgs">Most messages</option>
-              <option value="calls">Most calls</option>
-            </select>
-          </div>
-          <table><thead><tr><th>User</th><th>Messages</th><th>Chats</th><th>Groups</th><th>Calls</th><th>Last message</th><th>Status &amp; last seen</th></tr></thead>
-          <tbody id="ch-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
-        </div>
-      </div>
-
-      <div class="page" id="page-activity">
+        <div id="us-watch" hidden>
         <div class="dash-head page-head">
           <div><h2 id="act-title">Watch hours &amp; last login</h2><p>Status as of now · <span id="act-range-label">Time in app: last 7 days</span></p></div>
           <div class="dash-filter" data-range="act" data-default="today"></div>
@@ -1645,36 +1567,71 @@
           <tbody id="act-body"><tr><td colspan="10"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table></div>
           <div class="pagination"><span id="act-count">Loading...</span><div class="pag-btns"><button class="pag-btn" onclick="activityPage(-1)">← Prev</button><button class="pag-btn active" id="act-page-num">1</button><button class="pag-btn" onclick="activityPage(1)">Next →</button></div></div>
         </div>
+        </div>
+        <div id="us-insights" class="ins-zone" hidden>
+        <div class="ins-pick">
+          <input id="ins-search" placeholder="Search a user by name, mobile, @handle or ThanqYou ID..." autocomplete="off" oninput="insSearch()" onfocus="insSearch()">
+          <div class="ins-results" id="ins-results" hidden></div>
+        </div>
+        <div id="ins-empty" class="empty-state" style="margin-top:30px"><p>Pick a user to see everything about them: how they joined, time in the app, what they post and how it does, their earnings, and how it all changes over time. You can also press <b>Insights</b> next to anyone on the Users page.</p></div>
+        <div id="ins-main" hidden>
+          <div class="ins-head" id="ins-head"></div>
+          <div class="dash-head page-head" style="margin-bottom:10px">
+            <div><p id="ins-range-label"></p></div>
+            <div class="dash-filter" data-range="ins" data-default="30d" data-presets="ins"></div>
+          </div>
+          <div class="left-tabs" id="ins-tabs">
+            <button class="left-tab active" data-t="overview" onclick="setInsTab('overview')">Overview</button>
+            <button class="left-tab" data-t="activity" onclick="setInsTab('activity')">Time &amp; activity</button>
+            <button class="left-tab" data-t="content" onclick="setInsTab('content')">Content</button>
+            <button class="left-tab" data-t="earnings" onclick="setInsTab('earnings')">Earnings</button>
+            <button class="left-tab" data-t="social" onclick="setInsTab('social')">Followers &amp; reach</button>
+            <button class="left-tab" data-t="account" onclick="setInsTab('account')">Account details</button>
+          </div>
+          <div id="ins-body"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+        </div>
       </div>
 
-      <!-- CONTENT -->
-      <!-- REPORTS -->
-    <div class="page" id="page-reports">
-      <div class="stats-row">
-        <div class="mini-stat"><div class="ms-val" id="rp-pending-posts">—</div><div class="ms-label">Pending Post Reports</div></div>
-        <div class="mini-stat"><div class="ms-val" id="rp-pending-users">—</div><div class="ms-label">Pending User Reports</div></div>
-      </div>
-      <div class="table-card">
-        <div class="table-header"><h3>Reported public content (reels &amp; posts)</h3></div>
-        <table>
-          <thead><tr><th>Post</th><th>Post Author</th><th>Reported By</th><th>Reason</th><th>Date</th><th>Actions</th></tr></thead>
-          <tbody id="reports-post-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
-        </table>
-      </div>
-      <div class="table-card" style="margin-top:20px">
-        <div class="table-header"><h3>Private reports (chats, DMs &amp; calls)</h3></div>
-        <div style="padding:8px 14px;font-size:12px;color:#888;line-height:1.5">
-          Private chats and calls stay end-to-end encrypted. What you see here was submitted
-          by the person who tapped <b>Report</b> — the reported message as shown on their phone,
-          or, for a call, the call details and their own note. The app does not read anyone's
-          messages or calls.
+      <div class="page" id="page-chats">
+        <div class="dash-head page-head">
+          <div><h2>Chats, calls &amp; groups</h2><p id="chats-range-label">Last 7 days</p></div>
+          <div class="dash-filter" data-range="chats" data-default="7d"></div>
         </div>
-        <table>
-          <thead><tr><th>Type</th><th>Reported</th><th>Reported By</th><th>What was reported</th><th>Date</th><th>Actions</th></tr></thead>
-          <tbody id="reports-user-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
-        </table>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="ms-val" id="ch-users">—</div><div class="ms-label">Users chatting</div><div class="ms-sub" id="ch-users-sub"></div></div>
+          <div class="mini-stat"><div class="ms-val" id="ch-msgs">—</div><div class="ms-label">Messages sent</div><div class="ms-sub" id="ch-msgs-sub"></div></div>
+          <div class="mini-stat"><div class="ms-val" id="ch-convs">—</div><div class="ms-label">Active 1:1 chats</div><div class="ms-sub" id="ch-convs-sub"></div></div>
+          <div class="mini-stat"><div class="ms-val" id="ch-groups">—</div><div class="ms-label">Groups</div><div class="ms-sub" id="ch-groups-sub"></div></div>
+          <div class="mini-stat"><div class="ms-val" id="ch-calls">—</div><div class="ms-label">Calls</div><div class="ms-sub" id="ch-calls-sub"></div></div>
+          <div class="mini-stat"><div class="ms-val" id="ch-online">—</div><div class="ms-label">Online now</div><div class="ms-sub" id="ch-online-sub"></div></div>
+        </div>
+        <p class="chat-note">Counts and times only - message content is never read here (chats are end-to-end encrypted). Social DMs are not included.</p>
+        <div class="table-card">
+          <div class="table-header">
+            <h3>Chat users</h3>
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input id="ch-search" placeholder="Search name, @username, phone..." oninput="renderChats()">
+            </div>
+            <select id="ch-filter" class="tool-select" onchange="renderChats()">
+              <option value="used">Used chat or calls</option>
+              <option value="range">Active in this period</option>
+              <option value="all">Everyone</option>
+            </select>
+            <select id="ch-sort" class="tool-select" onchange="renderChats()">
+              <option value="recent">Most recent activity</option>
+              <option value="msgs">Most messages</option>
+              <option value="calls">Most calls</option>
+            </select>
+          </div>
+          <table><thead><tr><th>User</th><th>Messages</th><th>Chats</th><th>Groups</th><th>Calls</th><th>Last message</th><th>Status &amp; last seen</th></tr></thead>
+          <tbody id="ch-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+        </div>
       </div>
-    </div>
+
+
+      <!-- CONTENT -->
 
     <!-- SUBSCRIPTIONS -->
     <div class="page" id="page-subscriptions">
@@ -1705,6 +1662,12 @@
     </div>
 
     <div class="page" id="page-content">
+        <div class="seg metrics-tabs" id="content-tabs" role="tablist" aria-label="Content view">
+          <button class="active" data-tab="posts" onclick="setContentTab('posts')">Content</button>
+          <button data-tab="comments" onclick="setContentTab('comments')">Comments</button>
+          <button data-tab="reports" onclick="setContentTab('reports')">Reports</button>
+        </div>
+        <div id="ct-posts">
         <div class="dash-head page-head">
           <div><h2>Uploads</h2><p id="content-range-label">Today</p></div>
           <div class="dash-filter" data-range="content" data-default="today"></div>
@@ -1727,10 +1690,8 @@
             <tbody id="content-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
           </div>
         </div>
-      </div>
-
-      <!-- COMMENTS (every reel comment, filterable by user and by reel) -->
-      <div class="page" id="page-comments">
+        </div>
+        <div id="ct-comments" hidden>
         <div class="dash-head page-head">
           <div><h2>Comments</h2><p>Every comment and reply left on reels. Filter by who wrote it or which reel it's on.</p></div>
           <div class="th-tools"><button class="btn btn-red" onclick="loadComments()">Refresh</button></div>
@@ -1753,7 +1714,35 @@
           <div style="overflow-x:auto"><table><thead><tr><th>User</th><th>Comment</th><th>On reel</th><th>Likes</th><th>Replies</th><th>Posted</th><th>Actions</th></tr></thead>
           <tbody id="cm-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table></div>
         </div>
+        </div>
+        <div id="ct-reports" hidden>
+      <div class="stats-row">
+        <div class="mini-stat"><div class="ms-val" id="rp-pending-posts">—</div><div class="ms-label">Pending Post Reports</div></div>
+        <div class="mini-stat"><div class="ms-val" id="rp-pending-users">—</div><div class="ms-label">Pending User Reports</div></div>
       </div>
+      <div class="table-card">
+        <div class="table-header"><h3>Reported public content (reels &amp; posts)</h3></div>
+        <table>
+          <thead><tr><th>Post</th><th>Post Author</th><th>Reported By</th><th>Reason</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="reports-post-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="table-card" style="margin-top:20px">
+        <div class="table-header"><h3>Private reports (chats, DMs &amp; calls)</h3></div>
+        <div style="padding:8px 14px;font-size:12px;color:#888;line-height:1.5">
+          Private chats and calls stay end-to-end encrypted. What you see here was submitted
+          by the person who tapped <b>Report</b> — the reported message as shown on their phone,
+          or, for a call, the call details and their own note. The app does not read anyone's
+          messages or calls.
+        </div>
+        <table>
+          <thead><tr><th>Type</th><th>Reported</th><th>Reported By</th><th>What was reported</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="reports-user-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+        </table>
+      </div>
+        </div>
+      </div>
+
 
       <!-- KYC -->
       <div class="page" id="page-devreset">
@@ -2682,7 +2671,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
-  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Count', users:'Users', activity:'Watch hours', content:'Content', comments:'Comments', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
+  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Count', users:'Users', content:'Content', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
   devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
@@ -2701,7 +2690,7 @@ function showPage(name, el) {
   closeDrawer();
   window.scrollTo(0, 0);
   const loaders = {
-    dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, users: loadUsers, activity: loadActivity, content: loadContent, comments: loadComments, reports: loadReports, subscriptions: loadSubscriptions,
+    dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, users: loadUsersPage, content: loadContentPage, subscriptions: loadSubscriptions,
     kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bankdetails: loadBankDetails, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
@@ -2765,7 +2754,7 @@ function refreshCurrentPage() {
   const active = document.querySelector('.nav-item.active');
   const page = active?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
   if (page) {
-    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
+    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsersPage,content:loadContentPage,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
     if (loaders[page]) loaders[page]();
   }
 }
@@ -7778,21 +7767,39 @@ document.addEventListener('click', e => {
 });
 // Users page has two tabs: the list, and User insights (one person).
 let usersTab = 'list';
-function setUsersTab(t) {
+function setUsersTab(t, noLoad) {
   usersTab = t;
   document.querySelectorAll('#users-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-  document.getElementById('us-list').hidden = t !== 'list';
-  document.getElementById('us-insights').hidden = t !== 'insights';
+  ['list', 'watch', 'insights'].forEach(k => { document.getElementById('us-' + k).hidden = k !== t; });
+  if (noLoad) return;
   if (t === 'insights') loadInsights();
+  else if (t === 'watch') loadActivity();
 }
+// Users page: the list always loads (its numbers feed other tabs); the open
+// sub-tab loads too, so Refresh refreshes what you're looking at.
+function loadUsersPage() {
+  loadUsers();
+  if (usersTab !== 'list') setUsersTab(usersTab);
+}
+// Content page: Content (uploads) | Comments | Reports, each loaded when opened.
+let contentTab = 'posts';
+function setContentTab(t, noLoad) {
+  contentTab = t;
+  document.querySelectorAll('#content-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  ['posts', 'comments', 'reports'].forEach(k => { document.getElementById('ct-' + k).hidden = k !== t; });
+  if (noLoad) return;
+  ({ posts: loadContent, comments: loadComments, reports: loadReports })[t]();
+}
+function loadContentPage() { setContentTab(contentTab); }
 function openInsights(uid) {
   insUid = uid; insData = null;
   document.getElementById('ins-results').hidden = true;
   document.getElementById('ins-search').value = '';
   closeModal('user-modal');
   setInsTab('overview', true);
+  usersTab = 'insights';
   if (!document.getElementById('page-users').classList.contains('active')) goPage('users');
-  setUsersTab('insights');
+  else setUsersTab('insights');
 }
 function setInsTab(t, quiet) {
   insTab = t;
