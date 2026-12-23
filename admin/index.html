@@ -492,8 +492,6 @@
 
   /* KPI MINI */
   .mini-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:20px; }
-  .action-btn.wa-btn { color:#1e8e4e; border-color:rgba(37,211,102,.45); }
-  .action-btn.wa-btn:hover { background:rgba(37,211,102,.12); }
   .act-table th.grp { text-align:center; border-left:2px solid var(--line); border-bottom:1px solid var(--line); }
   .act-table th.sub, .act-table td.num { text-align:center; padding-left:8px; padding-right:8px; white-space:nowrap; }
   .act-table th.sub { font-size:10px; }
@@ -2002,8 +2000,8 @@
             <button class="btn btn-ghost" onclick="clearLeft()">Clear</button>
           </div>
           <div class="left-note" id="left-note"></div>
-          <table><thead><tr><th>User</th><th>Phone</th><th>Gender</th><th>Date of birth</th><th>Place</th><th>Joined</th><th id="left-date-head">Uninstalled on</th><th>Action</th></tr></thead>
-          <tbody id="left-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+          <table><thead><tr><th>User</th><th>Phone</th><th>Gender</th><th>Date of birth</th><th>Place</th><th>Joined</th><th id="left-date-head">Uninstalled on</th></tr></thead>
+          <tbody id="left-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
           <div class="left-foot">
             <span id="left-info"></span>
             <div>
@@ -2179,21 +2177,21 @@
     </div>
     <p class="cell-sub" style="margin-bottom:12px" id="csv-scope"></p>
     <div class="csv-presets">
-      <button class="action-btn" onclick="csvPreset('whatsapp')">WhatsApp list (name + phone)</button>
+      <button class="action-btn" onclick="csvPreset('phone')">Phone list (name + phone)</button>
       <button class="action-btn" onclick="csvPreset('email')">Email list (name + email)</button>
       <button class="action-btn" onclick="csvPreset('all')">All fields</button>
       <button class="action-btn" onclick="csvPreset('none')">Clear</button>
     </div>
     <div class="csv-fields" id="csv-fields"></div>
     <div class="csv-opts">
-      <label><span style="min-width:110px">Phone format</span><select id="csv-phone-fmt" onchange="csvSummary()"><option value="wa">WhatsApp: 919876543210</option><option value="plus">International: +919876543210</option><option value="local">10 digits: 9876543210</option></select></label>
+      <label><span style="min-width:110px">Phone format</span><select id="csv-phone-fmt" onchange="csvSummary()"><option value="wa">With country code: 919876543210</option><option value="plus">International: +919876543210</option><option value="local">10 digits: 9876543210</option></select></label>
       <label><input type="checkbox" id="csv-need-phone" onchange="csvSummary()">Only people with a phone number</label>
       <label><input type="checkbox" id="csv-need-email" onchange="csvSummary()">Only people with an email</label>
       <label><input type="checkbox" id="csv-skip-banned" checked onchange="csvSummary()">Leave out banned accounts</label>
       <label><input type="checkbox" id="csv-dedupe" checked onchange="csvSummary()">One row per phone number (drop repeats)</label>
     </div>
     <div class="csv-sum" id="csv-sum"></div>
-    <p class="cell-sub" style="margin-bottom:14px">Only message people who signed up to ThanQYou, and give them a way to opt out. WhatsApp blocks numbers that get reported as spam.</p>
+    <p class="cell-sub" style="margin-bottom:14px">Only contact people who signed up to ThanQYou, and give them a way to opt out.</p>
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button class="action-btn" onclick="closeModal('csv-modal')">Cancel</button>
       <button class="action-btn success" id="csv-go" onclick="downloadUsersCsv()">Download CSV</button>
@@ -4954,30 +4952,12 @@ async function loadUsers() {
   filterUsers();
 }
 
-// WhatsApp a user from the admin panel (one at a time, from your own
-// WhatsApp): opens wa.me with the number and a message you can edit.
-// Not for bulk sending - that needs the WhatsApp Business API.
-function waDigits(phone) {
+// Phone number as digits with country code (for CSV and de-duplication).
+function phoneDigits(phone) {
   let d = String(phone || '').replace(/\D/g, '');
   if (d.length === 10) d = '91' + d;
   return d.length >= 11 ? d : '';
 }
-function waButton(phone, name) {
-  const d = waDigits(phone);
-  if (!d) return '';
-  return `<button class="action-btn wa-btn" title="Message on WhatsApp" data-wa="${d}" data-name="${escHtml(name || '')}" onclick="event.stopPropagation();openWhatsApp(this.dataset.wa, this.dataset.name)">WhatsApp</button>`;
-}
-function openWhatsApp(digits, name, message) {
-  if (!/^\d{11,15}$/.test(digits || '')) return;
-  const first = String(name || '').trim().split(/\s+/)[0] || 'there';
-  const text = prompt(`Message to ${name || 'this user'} on WhatsApp (you can still edit it in WhatsApp before sending):`,
-    message || `Hi ${first}, this is the ThanQYou team. `);
-  if (text === null) return;
-  window.open('https://wa.me/' + digits + (text.trim() ? '?text=' + encodeURIComponent(text) : ''), '_blank', 'noopener');
-}
-
-// ThanQYou message: lands in the user's official ThanQYou chat (one-way),
-// with a push "ThanQYou: ..." (admin_send_official_message).
 function tqButton(uid, name) {
   if (!uid) return '';
   return `<button class="action-btn tq-btn" title="Message in their ThanQYou chat" data-uid="${escHtml(uid)}" data-name="${escHtml(name || '')}" onclick="event.stopPropagation();sendThanqyouMessage(this)">ThanQYou</button>`;
@@ -5187,7 +5167,7 @@ function renderUsers() {
 // ── LEFT THE APP ──────────────────────────────────────
 // Everyone who uninstalled (a push bounced, same rule as App Installs) or
 // deleted their account (until purge-deleted-accounts empties it at 30 days).
-// Deleted accounts are view only: no WhatsApp button, no CSV.
+// Deleted accounts are view only: no contact buttons, no CSV.
 let leftRows = { uninstalled: [], deleted: [] }, leftTab = 'uninstalled', leftPage = 0;
 const leftOn = u => u.is_deleted ? u.deleted_at : u.fcm_token_invalid_at;
 function ageOf(dob) {
@@ -5198,7 +5178,7 @@ function ageOf(dob) {
 }
 const isMinorUser = u => { const a = ageOf(u.dob); return a !== null && a < 18; };
 async function loadLeftApp() {
-  document.getElementById('left-body').innerHTML = '<tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr>';
+  document.getElementById('left-body').innerHTML = '<tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>';
   await Promise.all([ensureAvatars(), loadSocialHandles(), loadBusinessUids()]);
   const cols = 'select=firebase_uid,display_name,phone,email,gender,dob,state,city,region_source,country_code,account_type,created_at,last_active_at,last_seen_at,is_deleted,deleted_at,purged_at,banned_at,fcm_token_invalid_at';
   const [gone, del] = await Promise.all([
@@ -5255,7 +5235,7 @@ function renderLeft() {
   document.getElementById('left-info').textContent = rows.length ? `${start + 1}–${start + page.length} of ${fmtNum(rows.length)}` : '';
   document.getElementById('left-csv').disabled = !rows.length;
   document.getElementById('left-body').innerHTML = page.map(u => {
-    const age = ageOf(u.dob), wa = waDigits(u.phone);
+    const age = ageOf(u.dob);
     return `<tr>
       <td><div class="avatar-cell">${avatarHtml(u.firebase_uid, u.display_name)}<div><div style="font-weight:600">${escHtml(u.display_name || '—')}${u.banned_at ? ' <span class="badge badge-red">Banned</span>' : ''}</div>${socialHandleLine(u.firebase_uid)}</div></div></td>
       <td style="font-size:12px;white-space:nowrap">${escHtml(u.phone || '—')}${u.email ? `<div class="cell-sub">${escHtml(u.email)}</div>` : ''}</td>
@@ -5264,26 +5244,21 @@ function renderLeft() {
       <td style="font-size:12px">${regionCell(u)}</td>
       <td style="font-size:12px;white-space:nowrap">${formatDateTime(u.created_at)}</td>
       <td style="font-size:12px;white-space:nowrap">${del ? '' : '~ '}${formatDateTime(leftOn(u))}${del ? '' : recentBadge(u)}</td>
-      <td>${del ? '<span class="cell-sub">Do not contact</span>' : wa ? `<button class="action-btn wa-btn" data-wa="${wa}" data-name="${escHtml(u.display_name || '')}" onclick="leftWhatsApp(this)">WhatsApp</button>` : '—'}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="8"><div class="empty-state"><p>Nobody matches</p></div></td></tr>';
-}
-function leftWhatsApp(btn) {
-  const first = btn.dataset.name.trim().split(/\s+/)[0] || 'there';
-  openWhatsApp(btn.dataset.wa, btn.dataset.name, `Hi ${first}, this is the ThanQYou team. We noticed you are no longer using the app. Did something go wrong that we can fix? You can install it again from https://thanqyou.com. If you don't want messages from us, reply STOP.`);
+  }).join('') || '<tr><td colspan="7"><div class="empty-state"><p>Nobody matches</p></div></td></tr>';
 }
 // Same order as the table. Banned users are left out, and under-18s unless unticked.
 function downloadLeftCsv() {
   if (leftTab === 'deleted') return;
   const skip = document.getElementById('left-skip-minor').checked, seen = new Set();
   const rows = leftFiltered().filter(u => {
-    const d = waDigits(u.phone);
+    const d = phoneDigits(u.phone);
     if (!d || u.banned_at || (skip && isMinorUser(u)) || seen.has(d)) return false;
     seen.add(d);
     return true;
   });
   if (!rows.length) { showToast('Nobody to download with these filters', 'error'); return; }
-  const cols = [['Name', u => u.display_name], ['Phone', u => waDigits(u.phone), 'phone'], ['Email', u => u.email], ['Gender', u => GENDER_META[genderOf(u)][0]],
+  const cols = [['Name', u => u.display_name], ['Phone', u => phoneDigits(u.phone), 'phone'], ['Email', u => u.email], ['Gender', u => GENDER_META[genderOf(u)][0]],
     ['Date of birth', u => aadhaarDob(u.dob)], ['Age', u => ageOf(u.dob)], ['State', u => u.state], ['City', u => u.city],
     ['Joined', u => csvDate(u.created_at)], ['Uninstalled on (approx.)', u => csvDate(leftOn(u))]];
   const lines = [cols.map(c => csvCell(c[0])).join(',')].concat(rows.map(u => cols.map(c => csvCell(c[1](u), c[2])).join(',')));
@@ -5297,7 +5272,7 @@ function downloadLeftCsv() {
 
 // ── USERS CSV ─────────────────────────────────────────
 // Downloads the filtered Users list with the fields picked here, for uploading
-// to WhatsApp / email tools. Built in the browser from data already loaded.
+// to messaging / email tools. Built in the browser from data already loaded.
 const CSV_FIELDS = [
   ['name', 'Name', u => u.display_name || ''],
   ['first_name', 'First name', u => String(u.display_name || '').trim().split(/\s+/)[0] || ''],
@@ -5322,7 +5297,7 @@ const CSV_FIELDS = [
   ['referral_code', 'Referral code', u => u.referral_code || ''],
   ['signup_method', 'Signed up with', u => u.signup_method ? prettyType(u.signup_method) : ''],
 ];
-const CSV_PRESETS = { whatsapp: ['name', 'phone'], email: ['name', 'email'] };
+const CSV_PRESETS = { phone: ['name', 'phone'], email: ['name', 'email'] };
 // What the CSV window says it exports, per Users filter
 const CSV_SCOPE = { uninstalled: 'everyone who uninstalled the app, any signup date', inactive: "everyone who hasn't opened the app in 30+ days, any signup date" };
 const CSV_KEY = 'tq_admin_csv_fields';
@@ -5340,7 +5315,7 @@ function csvDate(iso) {
   return d.toISOString().slice(0, 16).replace('T', ' ');
 }
 function csvPhone(phone) {
-  const d = waDigits(phone);
+  const d = phoneDigits(phone);
   if (!d) return '';
   const fmt = document.getElementById('csv-phone-fmt').value;
   if (fmt === 'plus') return '+' + d;
@@ -5356,7 +5331,7 @@ function openUsersCsv() {
   }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(CSV_KEY) || 'null'); } catch (e) {}
-  const on = new Set(Array.isArray(saved) && saved.length ? saved : CSV_PRESETS.whatsapp);
+  const on = new Set(Array.isArray(saved) && saved.length ? saved : CSV_PRESETS.phone);
   const scope = CSV_SCOPE[document.getElementById('user-filter').value];
   document.getElementById('csv-scope').textContent = scope ? `Exporting ${scope}, with the other filters you've set.` : "Exports the people in the Users list as it's filtered now: dates, search, gender/KYC, country and state. Deleted accounts are never included.";
   document.getElementById('csv-fields').innerHTML = CSV_FIELDS.map(([k, label]) =>
@@ -5368,7 +5343,7 @@ function openUsersCsv() {
 function csvPreset(name) {
   const on = new Set(name === 'all' ? CSV_FIELDS.map(f => f[0]) : CSV_PRESETS[name] || []);
   document.querySelectorAll('#csv-fields input').forEach(i => { i.checked = on.has(i.value); });
-  if (name === 'whatsapp') { document.getElementById('csv-need-phone').checked = true; document.getElementById('csv-need-email').checked = false; }
+  if (name === 'phone') { document.getElementById('csv-need-phone').checked = true; document.getElementById('csv-need-email').checked = false; }
   if (name === 'email') { document.getElementById('csv-need-email').checked = true; document.getElementById('csv-need-phone').checked = false; }
   csvSummary();
 }
@@ -5382,7 +5357,7 @@ function csvRows() {
   return getFilteredUsers().filter(u => {
     if (u.is_deleted) return false;
     if (skipBanned && u.banned_at) return false;
-    const ph = waDigits(u.phone);
+    const ph = phoneDigits(u.phone);
     if (needPhone && !ph) return false;
     if (needEmail && !u.email) return false;
     if (dedupe && ph) { if (seen.has(ph)) return false; seen.add(ph); }
@@ -5696,7 +5671,7 @@ function renderActivity() {
       + cell(w && w.likes ? fmtNum(w.likes) : '');
   };
   body.innerHTML = page.map(u => `<tr>
-    <td><div class="avatar-cell">${avatarHtml(u.firebase_uid, u.display_name)}<div><div style="font-weight:600">${escHtml(u.display_name || '—')}</div>${socialHandleLine(u.firebase_uid)}${u.is_deleted ? '' : `<div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">${waButton(u.phone, u.display_name)}${tqButton(u.firebase_uid, u.display_name)}</div>`}</div></div></td>
+    <td><div class="avatar-cell">${avatarHtml(u.firebase_uid, u.display_name)}<div><div style="font-weight:600">${escHtml(u.display_name || '—')}</div>${socialHandleLine(u.firebase_uid)}${u.is_deleted ? '' : `<div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">${tqButton(u.firebase_uid, u.display_name)}</div>`}</div></div></td>
     <td>${u.is_deleted ? '<span class="badge badge-red">Account deleted</span>' : badge(ACT_STATUS, u._status)}${u._gone ? `<div class="cell-sub" style="color:var(--red)">Push bounced ${formatDate(u.fcm_token_invalid_at)} · may have uninstalled</div>` : ''}</td>
     <td style="font-size:12px;white-space:nowrap">${u._active ? dateTimeCell(u._active) + agoLine(u._active) : '<span class="cell-sub">Never opened</span>'}<div class="cell-sub" title="When this phone last opened the app. Cleared on sign-out">App open: ${u._login ? formatDateTime(u._login) : (u.is_deleted ? 'account deleted' : 'signed out')}</div></td>
     ${timeCells(times[u.firebase_uid], activityWatch[u.firebase_uid])}
@@ -6718,7 +6693,7 @@ function setupRealtime() {
 
 // ── TAB ALERTS ───────────────────────────────────────
 // While you're on another tab or window, a new signup or post/reel shows a
-// desktop notification, like WhatsApp Web. Needs this tab open. If
+// desktop notification, like a web chat app. Needs this tab open. If
 // notifications aren't allowed, the tab icon gets a green dot for a signup
 // and a red dot for a post/reel, and the title counts them. Checked when the
 // database signals new activity (see LIVE SIGNAL); dots clear when you come
@@ -7814,7 +7789,7 @@ function drawInsHead() {
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${insStatus(u)} ${kyc}${u.account_type === 'business' ? ' <span class="badge">Business</span>' : ''}</div></div>
     <div style="font-size:12px;line-height:1.7"><div>Joined <b>${insWhen(u.created_at)}</b></div><div>Last opened <b>${insWhen(u.last_active_at)}</b></div>
       <div>Balance <b>${formatRupees(w.balance_paise || 0)}</b> · earned in total <b>${formatRupees(w.lifetime_earned_paise || 0)}</b></div></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${u.is_deleted ? '' : waButton(u.phone, u.name)}</div>`;
+`;
 }
 function insKpi(label, key, fmt, note) {
   const t = (insData.totals || {})[key] || { now: 0, prev: 0 };
