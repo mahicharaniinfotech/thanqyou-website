@@ -872,14 +872,6 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
       KYC
     </div>
-    <div class="nav-item" onclick="showPage('namecorr',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>
-      Name corrections <span class="badge badge-orange" id="namecorr-count" style="display:none;margin-left:6px"></span>
-    </div>
-    <div class="nav-item" onclick="showPage('devreset',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-      Device resets <span class="badge badge-orange" id="devreset-count" style="display:none;margin-left:6px"></span>
-    </div>
     <div class="nav-section">Finance</div>
     <div class="nav-item" onclick="showPage('wallet',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
@@ -1745,18 +1737,13 @@
 
 
       <!-- KYC -->
-      <div class="page" id="page-devreset">
-        <div class="table-card">
-          <div class="table-header">
-            <h3>Device reset requests</h3>
-            <div class="th-tools"><button class="btn btn-red" onclick="loadDeviceResets()">Refresh</button></div>
-          </div>
-          <p class="cell-sub" style="padding:0 16px 12px">People who lost their old phone and couldn&#39;t use DigiLocker. Call the number on the account and check it&#39;s really them before approving. Approving signs the old phone out and lets them use the new one; they still need the OTP on this number to sign in.</p>
-          <div style="overflow-x:auto"><table><thead><tr><th>User</th><th>Phone</th><th>KYC</th><th>Joined</th><th>What happened</th><th>Requested</th><th>Status</th><th></th></tr></thead>
-          <tbody id="devreset-body"></tbody></table></div>
-        </div>
-      </div>
       <div class="page" id="page-kyc">
+        <div class="seg metrics-tabs" id="kyc-tabs" role="tablist" aria-label="KYC view">
+          <button class="active" data-tab="kyc" onclick="setKycTab('kyc')">KYC</button>
+          <button data-tab="namecorr" onclick="setKycTab('namecorr')">Name corrections <span class="badge badge-orange" id="namecorr-count" style="display:none;margin-left:6px"></span></button>
+          <button data-tab="devreset" onclick="setKycTab('devreset')">Device resets <span class="badge badge-orange" id="devreset-count" style="display:none;margin-left:6px"></span></button>
+        </div>
+        <div id="kc-kyc">
         <div class="stats-grid kyc-top">
           <div class="stat-card">
             <div class="kpi-top">
@@ -1787,10 +1774,8 @@
           <table><thead><tr><th>User</th><th>ID Type</th><th>ID</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="kyc-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
         </div>
-      </div>
-
-      <!-- NAME CORRECTIONS (manual Aadhaar name/DOB fix) -->
-      <div class="page" id="page-namecorr">
+        </div>
+        <div id="kc-namecorr" hidden>
         <div class="dash-head page-head">
           <div><h2>Name corrections</h2><p>Users who uploaded Aadhaar to fix a name/DOB mismatch. Read the Aadhaar, set the correct name &amp; DOB, then approve.</p></div>
         </div>
@@ -1812,7 +1797,20 @@
           <table><thead><tr><th>User</th><th>Current name</th><th>Claimed (user)</th><th>Aadhaar</th><th>Submitted</th><th>Actions</th></tr></thead>
           <tbody id="nc-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
         </div>
+        </div>
+        <div id="kc-devreset" hidden>
+        <div class="table-card">
+          <div class="table-header">
+            <h3>Device reset requests</h3>
+            <div class="th-tools"><button class="btn btn-red" onclick="loadDeviceResets()">Refresh</button></div>
+          </div>
+          <p class="cell-sub" style="padding:0 16px 12px">People who lost their old phone and couldn&#39;t use DigiLocker. Call the number on the account and check it&#39;s really them before approving. Approving signs the old phone out and lets them use the new one; they still need the OTP on this number to sign in.</p>
+          <div style="overflow-x:auto"><table><thead><tr><th>User</th><th>Phone</th><th>KYC</th><th>Joined</th><th>What happened</th><th>Requested</th><th>Status</th><th></th></tr></thead>
+          <tbody id="devreset-body"></tbody></table></div>
+        </div>
+        </div>
       </div>
+
 
       <!-- ANALYTICS -->
       <div class="page" id="page-analytics">
@@ -2671,8 +2669,8 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
-  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Count', users:'Users', content:'Content', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
-  devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
+  dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Count', users:'Users', content:'Content', subscriptions:'Subscriptions', kyc:'KYC Verification', 
+  wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
 function showPage(name, el) {
@@ -2691,7 +2689,7 @@ function showPage(name, el) {
   window.scrollTo(0, 0);
   const loaders = {
     dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, users: loadUsersPage, content: loadContentPage, subscriptions: loadSubscriptions,
-    kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bankdetails: loadBankDetails, bank: loadBank,
+    kyc: loadKycPage, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bankdetails: loadBankDetails, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
   if (loaders[name]) loaders[name]();
@@ -2754,7 +2752,7 @@ function refreshCurrentPage() {
   const active = document.querySelector('.nav-item.active');
   const page = active?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
   if (page) {
-    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsersPage,content:loadContentPage,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
+    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsersPage,content:loadContentPage,subscriptions:loadSubscriptions,kyc:loadKycPage,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
     if (loaders[page]) loaders[page]();
   }
 }
@@ -6050,6 +6048,20 @@ async function rejectDeviceReset(id){
   loadDeviceResets();
 }
 
+// KYC page: KYC | Name corrections | Device resets. All three load when the
+// page opens so the pending badges on the tabs are right straight away.
+let kycTab = 'kyc';
+function setKycTab(t) {
+  kycTab = t;
+  document.querySelectorAll('#kyc-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  ['kyc', 'namecorr', 'devreset'].forEach(k => { document.getElementById('kc-' + k).hidden = k !== t; });
+}
+function loadKycPage() {
+  setKycTab(kycTab);
+  loadKYC();
+  loadNameCorrections();
+  loadDeviceResets();
+}
 async function loadKYC() {
   renderKycCard();
   document.getElementById('kyc-body').innerHTML = '<tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>';
