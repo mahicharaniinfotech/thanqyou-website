@@ -877,6 +877,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       Creator Payouts
     </div>
+    <div class="nav-item" onclick="showPage('bankdetails',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+      Bank Details
+    </div>
     <div class="nav-item" onclick="showPage('bank',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M12 3l9 7H3z"/><path d="M5 10v11M9.5 10v11M14.5 10v11M19 10v11"/></svg>
       Bank
@@ -1897,6 +1901,28 @@
           <tbody id="py-history-body"></tbody></table>
         </div>
       </div>
+      <!-- BANK DETAILS: everyone with verified KYC who saved a bank account -->
+      <div class="page" id="page-bankdetails">
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="ms-val" id="bd-n">—</div><div class="ms-label">Bank details added</div></div>
+          <div class="mini-stat"><div class="ms-val" id="bd-v">—</div><div class="ms-label">Bank verified</div></div>
+          <div class="mini-stat"><div class="ms-val" id="bd-nv">—</div><div class="ms-label">Waiting to verify</div></div>
+          <div class="mini-stat"><div class="ms-val" id="bd-due">—</div><div class="ms-label">₹500 or more</div></div>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3>Users who added bank details</h3>
+            <div class="th-tools">
+              <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="bd-search" placeholder="Search name, mobile or IFSC..." oninput="renderBankDetails()"></div>
+              <select id="bd-scope" onchange="renderBankDetails()" style="background:var(--dark2);border:1px solid var(--dark3);color:var(--white);padding:6px 10px;border-radius:8px;font-size:13px"><option value="all">All</option><option value="nv">Waiting to verify</option><option value="v">Bank verified</option></select>
+              <button class="btn btn-red" onclick="loadBankDetails()">Refresh</button>
+            </div>
+          </div>
+          <p class="cell-sub" style="padding:0 18px 10px">Only users with verified KYC. Account numbers are hidden here; "Show bank details" shows the full number and is logged.</p>
+          <table><thead><tr><th>User</th><th>Account holder name</th><th>Bank</th><th>Balance</th><th>Paid so far</th><th>Action</th></tr></thead>
+          <tbody id="bd-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+        </div>
+      </div>
       <!-- LEFT THE APP -->
       <div class="page" id="page-leftapp">
         <div class="left-tabs">
@@ -2588,7 +2614,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
   dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Installs', leftapp:'Left the App', users:'Users', activity:'Watch hours', content:'Content', comments:'Comments', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
-  devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
+  devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
 function showPage(name, el) {
@@ -2607,7 +2633,7 @@ function showPage(name, el) {
   window.scrollTo(0, 0);
   const loaders = {
     dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, leftapp: loadLeftApp, users: loadUsers, activity: loadActivity, content: loadContent, comments: loadComments, reports: loadReports, subscriptions: loadSubscriptions,
-    kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bank: loadBank,
+    kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bankdetails: loadBankDetails, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
   if (loaders[name]) loaders[name]();
@@ -2670,7 +2696,7 @@ function refreshCurrentPage() {
   const active = document.querySelector('.nav-item.active');
   const page = active?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
   if (page) {
-    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,leftapp:loadLeftApp,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
+    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,leftapp:loadLeftApp,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
     if (loaders[page]) loaders[page]();
   }
 }
@@ -7418,13 +7444,14 @@ function renderNeftRows() {
   }).join('');
 }
 async function openNeft(uid) {
-  const r = neftRows.find(x => x.firebase_uid === uid);
+  const r = neftRows.find(x => x.firebase_uid === uid) || bdRows.find(x => x.firebase_uid === uid);
   if (!r) return;
   neftOpen = r; neftDetails = null;
   document.getElementById('neft-user').textContent = neftName(uid);
   document.getElementById('neft-details').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
   document.getElementById('neft-utr').value = '';
-  const canRecord = r.bank_verified && !r.paid_this_month && r.available_paise >= r.threshold_paise && !neftDueLabel();
+  // Payments are recorded from Creator Payouts only (it knows who was paid this month)
+  const canRecord = !r.fromBankPage && r.bank_verified && !r.paid_this_month && r.available_paise >= r.threshold_paise && !neftDueLabel();
   document.getElementById('neft-record').style.display = canRecord ? '' : 'none';
   document.getElementById('neft-amt2').textContent = neftRupees(r.available_paise);
   openModal('neft-modal');
@@ -7469,13 +7496,84 @@ async function recordNeft() {
   finally { btn.disabled = false; btn.textContent = 'Record payment'; }
 }
 async function verifyBankAccount(uid) {
-  const r = neftRows.find(x => x.firebase_uid === uid);
+  const r = neftRows.find(x => x.firebase_uid === uid) || bdRows.find(x => x.firebase_uid === uid);
   if (!r) return;
   if (!confirm(`Mark the bank account of ${neftName(uid)} (${r.bank_masked || ''} ${r.bank_ifsc || ''}) as verified?\n\nCheck with "Show bank details" that the account holder name matches their KYC name first.`)) return;
   try {
     const res = await fetch(SUPABASE_URL + '/functions/v1/admin-proxy/rest/user_kyc?firebase_uid=eq.' + encodeURIComponent(uid), { method: 'PATCH', headers: { 'x-admin-session': sessionToken, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ bank_verified: true, bank_verified_at: new Date().toISOString(), bank_verification_ref: 'manual_admin' }) });
-    if (res.ok) { showToast('Bank account verified for ' + neftName(uid)); loadPayouts(); } else showToast('Error verifying bank account (HTTP ' + res.status + ')', 'error');
+    if (res.ok) { showToast('Bank account verified for ' + neftName(uid)); if (r.fromBankPage) loadBankDetails(); else loadPayouts(); } else showToast('Error verifying bank account (HTTP ' + res.status + ')', 'error');
   } catch (e) { showToast('Network error: ' + e.message, 'error'); }
+}
+
+// ── BANK DETAILS ─────────────────────────────────────────────────────
+// Everyone with verified KYC and a saved bank account, whatever their balance
+// (admin_bank_details_list). Uses the same logged "Show bank details" window
+// and "Mark bank verified" as Creator Payouts.
+let bdRows = [];
+function bdLetters(v) { return plainLower(v || '').replace(/[^a-z]/g, ''); }
+function bdNameMatch(holder, kyc) {
+  if (!holder || !kyc) return '';
+  if (bdLetters(holder) === bdLetters(kyc)) return '<span style="color:var(--green);font-size:10px">✓ Same as KYC name</span>';
+  const words = v => plainLower(v).split(/[^a-z]+/).filter(w => w.length > 1);
+  const k = new Set(words(kyc));
+  const shared = words(holder).filter(w => k.has(w)).length;
+  return shared
+    ? '<span style="color:var(--orange);font-size:10px">Partly matches KYC name</span>'
+    : '<span style="color:var(--red);font-size:10px">Different from KYC name</span>';
+}
+async function loadBankDetails() {
+  document.getElementById('bd-body').innerHTML = '<tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>';
+  let list;
+  try { list = await rpc('admin_bank_details_list', {}); }
+  catch (e) {
+    document.getElementById('bd-body').innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>Couldn't load bank details: ${escHtml(e.message)}</p></div></td></tr>`;
+    return;
+  }
+  bdRows = (list || []).map(r => ({ ...r, fromBankPage: true, bank_saved: true, kyc_verified: true }));
+  const uids = bdRows.map(r => r.firebase_uid).filter(u => !neftNames[u]);
+  for (let i = 0; i < uids.length; i += 150) {
+    const chunk = uids.slice(i, i + 150).map(u => `"${u}"`).join(',');
+    const rows = await query('users', `select=firebase_uid,display_name,phone,state,city&firebase_uid=in.(${chunk})`).catch(() => []);
+    (rows || []).forEach(u => { neftNames[u.firebase_uid] = u; });
+  }
+  const v = bdRows.filter(r => r.bank_verified).length;
+  document.getElementById('bd-n').textContent = bdRows.length;
+  document.getElementById('bd-v').textContent = v;
+  document.getElementById('bd-nv').textContent = bdRows.length - v;
+  document.getElementById('bd-due').textContent = bdRows.filter(r => r.available_paise >= r.threshold_paise).length;
+  renderBankDetails();
+}
+function renderBankDetails() {
+  const q = plainLower(document.getElementById('bd-search').value || '');
+  const scope = document.getElementById('bd-scope').value;
+  const rows = bdRows.filter(r => {
+    if (scope === 'v' && !r.bank_verified) return false;
+    if (scope === 'nv' && r.bank_verified) return false;
+    if (!q) return true;
+    const u = neftNames[r.firebase_uid] || {};
+    return [u.display_name, r.holder_name, r.kyc_name, r.bank_ifsc].some(x => plainLower(x || '').includes(q)) || String(u.phone || '').includes(q);
+  });
+  if (!rows.length) {
+    document.getElementById('bd-body').innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>${q || scope !== 'all' ? 'No match' : 'Nobody has added bank details yet'}</p></div></td></tr>`;
+    return;
+  }
+  document.getElementById('bd-body').innerHTML = rows.map(r => {
+    const u = neftNames[r.firebase_uid] || {};
+    const uid = escHtml(r.firebase_uid);
+    const place = [u.city, u.state].filter(Boolean).join(', ');
+    const show = `<button class="action-btn" onclick="openNeft('${uid}')">Show bank details</button>`;
+    const action = r.bank_verified
+      ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${show}<span style="color:var(--green);font-size:12px">✓ Verified${r.bank_verified_at ? ' ' + formatDate(r.bank_verified_at) : ''}</span></div>`
+      : `<div style="display:flex;gap:6px;flex-wrap:wrap">${show}<button class="action-btn success" onclick="verifyBankAccount('${uid}')">Mark bank verified</button></div>`;
+    const due = r.available_paise >= r.threshold_paise;
+    return `<tr>
+      <td><div class="avatar-cell">${avatarHtml(r.firebase_uid, neftName(r.firebase_uid))}<div><div style="font-weight:600">${escHtml(neftName(r.firebase_uid))}</div>${u.phone ? `<div class="cell-sub">${escHtml(u.phone)}</div>` : ''}${place ? `<div class="cell-sub">${escHtml(place)}</div>` : ''}</div></div></td>
+      <td style="font-size:13px">${escHtml(r.holder_name || '—')}${r.kyc_name ? `<div class="cell-sub">KYC: ${escHtml(r.kyc_name)}</div>` : ''}${bdNameMatch(r.holder_name, r.kyc_name)}</td>
+      <td style="font-size:12px">${escHtml(r.bank_masked || '')}<div class="cell-sub">${escHtml(r.bank_ifsc || '')}</div>${r.bank_verified ? '<span style="color:var(--green);font-size:10px">Bank verified</span>' : '<span style="color:var(--orange);font-size:10px">Bank not verified</span>'}</td>
+      <td style="font-weight:700;color:${due ? 'var(--green)' : 'inherit'}">${neftRupees(r.available_paise)}${due ? '<div class="cell-sub">Due on the 5th</div>' : ''}</td>
+      <td style="font-size:12px">${Number(r.paid_paise) ? neftRupees(r.paid_paise) : '—'}${r.last_paid_at ? `<div class="cell-sub">Last ${formatDate(r.last_paid_at)}</div>` : ''}</td>
+      <td>${action}</td></tr>`;
+  }).join('');
 }
 
 // Runs last: the range controls depend on constants declared throughout this script
