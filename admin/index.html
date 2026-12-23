@@ -110,6 +110,25 @@
   .per-page { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--grey); margin-right:10px; }
   .per-page select { background:var(--dark3); border:1px solid var(--dark4); border-radius:8px; padding:5px 8px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:12px; outline:none; cursor:pointer; }
   @media (min-width:761px) { .gone-table th, .gone-table td { padding-left:10px !important; padding-right:10px !important; } }
+  /* User Insights */
+  .ins-pick { position:relative; max-width:520px; }
+  .ins-pick input { width:100%; box-sizing:border-box; background:var(--dark2); border:1px solid var(--dark4); border-radius:10px; padding:11px 14px; color:var(--white); font-size:14px; }
+  .ins-results { position:absolute; left:0; right:0; top:100%; margin-top:4px; background:var(--dark2); border:1px solid var(--dark4); border-radius:10px; z-index:30; max-height:360px; overflow:auto; box-shadow:0 8px 24px rgba(0,0,0,.12); }
+  .ins-results button { display:flex; width:100%; text-align:left; gap:10px; align-items:center; background:none; border:0; border-bottom:1px solid var(--dark3); padding:9px 12px; color:var(--white); cursor:pointer; font-family:inherit; }
+  .ins-results button:hover { background:var(--dark3); }
+  .ins-head { display:flex; gap:16px; align-items:center; flex-wrap:wrap; background:var(--dark2); border:1px solid var(--dark4); border-radius:14px; padding:16px 18px; margin:14px 0; }
+  .ins-head img, .ins-head .ins-av { width:56px; height:56px; border-radius:50%; object-fit:cover; background:var(--dark3); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px; }
+  .ins-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:14px; }
+  .ins-kpi { background:var(--dark2); border:1px solid var(--dark4); border-radius:12px; padding:12px 14px; }
+  .ins-kpi .l { font-size:12px; color:var(--grey); }
+  .ins-kpi .v { font-size:21px; font-weight:800; margin:4px 0; }
+  .ins-kpi .p { font-size:11px; color:var(--grey); }
+  .ins-grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
+  .ins-tl { list-style:none; margin:0; padding:0 0 0 14px; border-left:2px solid var(--dark4); }
+  .ins-tl li { position:relative; padding:0 0 12px 10px; font-size:13px; }
+  .ins-tl li::before { content:''; position:absolute; left:-21px; top:4px; width:10px; height:10px; border-radius:50%; background:var(--orange); }
+  .ins-tl .t { font-size:11px; color:var(--grey); }
+  .ins-thumb { width:38px; height:54px; border-radius:6px; object-fit:cover; background:var(--dark3); display:block; }
   .left-tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
   .left-tab { background:var(--dark2); border:1px solid var(--dark4); border-radius:10px; padding:10px 16px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
   .left-tab.active { border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset; }
@@ -836,6 +855,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       Users
     </div>
+    <div class="nav-item" onclick="showPage('insights',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 8-5.6"/><path d="M15 21l2-4 2 2 3-5"/></svg>
+      User Insights
+    </div>
     <div class="nav-item" onclick="showPage('activity',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       Watch hours
@@ -919,6 +942,10 @@
     <div class="nav-item" onclick="showPage('users',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       Users
+    </div>
+    <div class="nav-item" onclick="showPage('insights',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 8-5.6"/><path d="M15 21l2-4 2 2 3-5"/></svg>
+      User Insights
     </div>
     <div class="nav-item" onclick="showPage('activity',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1902,6 +1929,30 @@
           <tbody id="py-history-body"></tbody></table>
         </div>
       </div>
+      <!-- USER INSIGHTS: one user's whole story -->
+      <div class="page" id="page-insights">
+        <div class="ins-pick">
+          <input id="ins-search" placeholder="Search a user by name, mobile, @handle or ThanqYou ID..." autocomplete="off" oninput="insSearch()" onfocus="insSearch()">
+          <div class="ins-results" id="ins-results" hidden></div>
+        </div>
+        <div id="ins-empty" class="empty-state" style="margin-top:30px"><p>Pick a user to see everything about them: how they joined, time in the app, what they post and how it does, their earnings, and how it all changes over time. You can also press <b>Insights</b> next to anyone on the Users page.</p></div>
+        <div id="ins-main" hidden>
+          <div class="ins-head" id="ins-head"></div>
+          <div class="dash-head page-head" style="margin-bottom:10px">
+            <div><p id="ins-range-label"></p></div>
+            <div class="dash-filter" data-range="ins" data-default="30d" data-presets="ins"></div>
+          </div>
+          <div class="left-tabs" id="ins-tabs">
+            <button class="left-tab active" data-t="overview" onclick="setInsTab('overview')">Overview</button>
+            <button class="left-tab" data-t="activity" onclick="setInsTab('activity')">Time &amp; activity</button>
+            <button class="left-tab" data-t="content" onclick="setInsTab('content')">Content</button>
+            <button class="left-tab" data-t="earnings" onclick="setInsTab('earnings')">Earnings</button>
+            <button class="left-tab" data-t="social" onclick="setInsTab('social')">Followers &amp; reach</button>
+            <button class="left-tab" data-t="account" onclick="setInsTab('account')">Account details</button>
+          </div>
+          <div id="ins-body"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+      </div>
       <!-- BANK DETAILS: everyone with verified KYC who saved a bank account -->
       <div class="page" id="page-bankdetails">
         <div class="mini-stats">
@@ -2615,7 +2666,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
   dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Installs', leftapp:'Left the App', users:'Users', activity:'Watch hours', content:'Content', comments:'Comments', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
-  devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
+  devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', insights:'User Insights', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
 function showPage(name, el) {
@@ -2634,7 +2685,7 @@ function showPage(name, el) {
   window.scrollTo(0, 0);
   const loaders = {
     dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, leftapp: loadLeftApp, users: loadUsers, activity: loadActivity, content: loadContent, comments: loadComments, reports: loadReports, subscriptions: loadSubscriptions,
-    kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bankdetails: loadBankDetails, bank: loadBank,
+    kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, insights: loadInsights, bankdetails: loadBankDetails, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
   if (loaders[name]) loaders[name]();
@@ -2697,7 +2748,7 @@ function refreshCurrentPage() {
   const active = document.querySelector('.nav-item.active');
   const page = active?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
   if (page) {
-    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,leftapp:loadLeftApp,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
+    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,leftapp:loadLeftApp,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,insights:loadInsights,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
     if (loaders[page]) loaders[page]();
   }
 }
@@ -4262,8 +4313,8 @@ function isPendingKYC(k) { return k.status === 'pending' || k.status === 'pendin
 // ── DATE RANGE FILTER (shared by Dashboard, Users, Content) ──
 const RANGE_PRESETS = [['today','Today'],['yesterday','Yesterday'],['7d','7 days'],['month','This month'],['all','All time']];
 // The dashboard's Signups & posts chart has its own range (a trend needs several days)
-const PRESET_SETS = { trend: [['7d','7 days'],['14d','14 days'],['30d','30 days'],['90d','90 days'],['month','This month']] };
-const RANGE_RENDER = { trend: () => renderTrendChartRange(), watch: () => renderWatchCard(), dash: () => renderDashStats(), chats: () => renderChats(), bank: () => renderBank(), users: () => filterUsers(), content: () => renderContentRange(), metrics: () => loadMetrics(), biz: () => loadBizOverview(), bizlist: () => loadBusinessList(), promo: () => loadPromos(), apps: () => loadInstalls(), analytics: () => loadAnalytics(), act: () => { loadActivityWatch(); filterActivity(); } };
+const PRESET_SETS = { ins: [['7d','7 days'],['30d','30 days'],['month','This month'],['lastmonth','Last month'],['90d','90 days'],['all','Since joining']], trend: [['7d','7 days'],['14d','14 days'],['30d','30 days'],['90d','90 days'],['month','This month']] };
+const RANGE_RENDER = { trend: () => renderTrendChartRange(), watch: () => renderWatchCard(), dash: () => renderDashStats(), chats: () => renderChats(), bank: () => renderBank(), users: () => filterUsers(), content: () => renderContentRange(), metrics: () => loadMetrics(), biz: () => loadBizOverview(), bizlist: () => loadBusinessList(), promo: () => loadPromos(), apps: () => loadInstalls(), analytics: () => loadAnalytics(), act: () => { loadActivityWatch(); filterActivity(); }, ins: () => renderInsights() };
 
 function rangeControlsHTML(prefix, active, presets = RANGE_PRESETS) {
   return `<div class="seg" id="${prefix}-seg" role="group" aria-label="Date presets">`
@@ -4280,6 +4331,7 @@ function applyRangePreset(prefix, preset) {
   else if (preset === 'yesterday') { from = to = addDays(today, -1); }
   else if (/^\d+d$/.test(preset)) { from = addDays(today, 1 - parseInt(preset, 10)); to = today; }
   else if (preset === 'month') { from = today.substring(0, 8) + '01'; to = today; }
+  else if (preset === 'lastmonth') { to = addDays(today.substring(0, 8) + '01', -1); from = to.substring(0, 8) + '01'; }
   document.getElementById(prefix + '-from').value = from;
   document.getElementById(prefix + '-to').value = to;
   document.querySelectorAll(`#${prefix}-seg button`).forEach(b => b.classList.toggle('active', b.dataset.preset === preset));
@@ -5091,6 +5143,7 @@ function renderUsers() {
       <td>
         <div class="user-actions">
           <button class="action-btn" onclick="viewUser('${u.firebase_uid}')">View</button>
+          <button class="action-btn" onclick="openInsights('${u.firebase_uid}')">Insights</button>
           ${u.is_deleted ? '' : waButton(u.phone, u.display_name) + tqButton(u.firebase_uid, u.display_name)}
           ${u.is_deleted ? '' : u.banned_at
             ? `<button class="action-btn success" onclick="banUser('${escHtml(u.firebase_uid)}', false)">Unban</button>`
@@ -7627,6 +7680,225 @@ function renderBankDetails() {
       <td style="font-size:12px">${Number(r.paid_paise) ? neftRupees(r.paid_paise) : '—'}${r.last_paid_at ? `<div class="cell-sub">Last ${formatDate(r.last_paid_at)}</div>` : ''}</td>
       <td>${action}</td></tr>`;
   }).join('');
+}
+
+// ── USER INSIGHTS ────────────────────────────────────────────────────
+// One user's whole story (admin_user_insights): signup, time in the app,
+// watching, content and how it performs, earnings, followers, payouts - for
+// the chosen dates, compared with the same number of days just before.
+// Counts only: no message or comment text is ever loaded here.
+let insUsers = null, insUid = null, insData = null, insTab = 'overview', insCharts = [], insReq = 0;
+const INS_SOURCES = { viewer_hourly: 'Watching reels (hourly pay)', revenue_share_daily: 'Creator revenue share (daily)', revenue_share_monthly_topup: 'Creator month-end top-up',
+  reel_24h_bonus: 'Reel bonus (24h after posting)', early_bonus_signup: 'Signup bonus', early_bonus_signup_topup: 'Signup bonus top-up', early_bonus_likes: 'Likes bonus',
+  early_bonus_batch: 'Reel batch bonus', referral_24h_bonus: 'Referral bonus', kyc_bonus: 'KYC bonus', viewer_month_bonus: 'Monthly watch-hours bonus',
+  reel_view_bonus: 'Views bonus', reel_like_bonus: 'Likes bonus (monthly)' };
+function insDur(sec) {
+  sec = Math.round(Number(sec) || 0);
+  if (sec < 60) return sec + 's';
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+function insWhen(ts) { return ts ? formatDateTime(ts) : '—'; }
+async function loadInsights() {
+  if (!insUsers) {
+    const [users, socials] = await Promise.all([
+      query('users', 'select=firebase_uid,display_name,phone,ty_id,created_at,is_deleted'),
+      query('social_accounts', 'select=firebase_uid,username_handle,username')
+    ]);
+    const sm = {};
+    (socials || []).forEach(x => { if (!sm[x.firebase_uid]) sm[x.firebase_uid] = x; });
+    insUsers = (users || []).map(u => ({ ...u, handle: (sm[u.firebase_uid] || {}).username_handle || (sm[u.firebase_uid] || {}).username || '' }));
+  }
+  if (insUid) renderInsights();
+}
+function insSearch() {
+  const box = document.getElementById('ins-results');
+  const q = plainLower(document.getElementById('ins-search').value.trim());
+  if (!q || !insUsers) { box.hidden = true; return; }
+  const digits = q.replace(/\D/g, ''), qh = q.replace(/^@/, '');
+  const hits = insUsers.filter(u => plainLower(u.display_name).includes(q) || (qh && plainLower(u.handle).includes(qh))
+    || plainLower(u.ty_id).includes(q) || (digits.length >= 4 && String(u.phone || '').replace(/\D/g, '').includes(digits))).slice(0, 12);
+  box.innerHTML = hits.length ? hits.map(u => `<button onclick="openInsights('${escHtml(u.firebase_uid)}')">${avatarHtml(u.firebase_uid, u.display_name)}<div style="min-width:0"><div style="font-weight:600">${escHtml(u.display_name || 'No name')}${u.is_deleted ? ' <span class="badge badge-red">Deleted</span>' : ''}</div><div class="cell-sub">${escHtml([u.handle ? '@' + u.handle : '', u.phone, u.ty_id].filter(Boolean).join(' · '))}</div></div></button>`).join('')
+    : '<div class="cell-sub" style="padding:12px">No user found</div>';
+  box.hidden = false;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('.ins-pick')) return;
+  const b = document.getElementById('ins-results'); if (b) b.hidden = true;
+});
+function openInsights(uid) {
+  insUid = uid; insData = null;
+  document.getElementById('ins-results').hidden = true;
+  document.getElementById('ins-search').value = '';
+  closeModal('user-modal');
+  setInsTab('overview', true);
+  goPage('insights');
+}
+function setInsTab(t, quiet) {
+  insTab = t;
+  document.querySelectorAll('#ins-tabs .left-tab').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+  if (!quiet) drawInsights();
+}
+async function renderInsights() {
+  if (!insUid) return;
+  document.getElementById('ins-empty').hidden = true;
+  document.getElementById('ins-main').hidden = false;
+  document.getElementById('ins-body').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  let { from, to } = getRange('ins');
+  const u0 = (insUsers || []).find(x => x.firebase_uid === insUid);
+  const today = localDay(new Date());
+  if (!to) to = today;
+  if (!from) from = u0 && u0.created_at ? localDay(u0.created_at) : addDays(today, -29);
+  if (from > to) from = to;
+  const req = ++insReq;
+  try {
+    const d = await rpc('admin_user_insights', { p_uid: insUid, p_from: from, p_to: to });
+    if (req !== insReq) return;
+    if (!d || !d.user) throw new Error('user not found');
+    insData = d;
+  } catch (e) {
+    if (req === insReq) document.getElementById('ins-body').innerHTML = `<div class="empty-state"><p>Couldn't load: ${escHtml(e.message)}</p></div>`;
+    return;
+  }
+  const len = dayList(from, to).length;
+  document.getElementById('ins-range-label').textContent = `${rangeLabel(from, to)} · compared with the ${len} day${len > 1 ? 's' : ''} before (${fmtDay(insData.range.prev_from)} – ${fmtDay(insData.range.prev_to)})`;
+  drawInsHead();
+  drawInsights();
+}
+function insStatus(u) {
+  if (u.is_deleted) return '<span class="badge badge-red">Account deleted</span>';
+  if (u.banned_at) return '<span class="badge badge-red">Suspended</span>';
+  if (u.uninstalled_at) return `<span class="badge badge-red">Uninstalled ~${formatDate(u.uninstalled_at)}</span>`;
+  return `<span class="badge badge-green">Has the app</span>`;
+}
+function insKycText(k) { return KYC_LABELS[k.status] || k.status || 'not started'; }
+function drawInsHead() {
+  const d = insData, u = d.user, sc = (d.social || [])[0] || {}, k = d.kyc || {}, w = d.wallet || {};
+  const av = sc.avatar ? `<img src="${escHtml(sc.avatar)}" alt="">` : `<div class="ins-av">${escHtml((u.name || '?').slice(0, 1).toUpperCase())}</div>`;
+  const kyc = k.status === 'verified'
+    ? `<span class="badge badge-green">KYC verified</span>${k.bank_verified ? ' <span class="badge badge-green">Bank verified</span>' : k.bank_saved ? ' <span class="badge">Bank added</span>' : ''}`
+    : `<span class="badge">KYC: ${escHtml(insKycText(k))}</span>`;
+  document.getElementById('ins-head').innerHTML = `${av}
+    <div style="flex:1;min-width:220px"><div style="font-size:18px;font-weight:800">${escHtml(u.name || 'No name')}</div>
+      <div class="cell-sub">${escHtml([sc.handle ? '@' + sc.handle : '', u.phone, u.ty_id].filter(Boolean).join(' · '))}</div>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${insStatus(u)} ${kyc}${u.account_type === 'business' ? ' <span class="badge">Business</span>' : ''}</div></div>
+    <div style="font-size:12px;line-height:1.7"><div>Joined <b>${insWhen(u.created_at)}</b></div><div>Last opened <b>${insWhen(u.last_active_at)}</b></div>
+      <div>Balance <b>${formatRupees(w.balance_paise || 0)}</b> · earned in total <b>${formatRupees(w.lifetime_earned_paise || 0)}</b></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${u.is_deleted ? '' : waButton(u.phone, u.name)}</div>`;
+}
+function insKpi(label, key, fmt, note) {
+  const t = (insData.totals || {})[key] || { now: 0, prev: 0 };
+  return `<div class="ins-kpi"><div class="l">${label}</div><div class="v">${fmt(t.now || 0)}</div><div>${deltaChip(t.now || 0, t.prev || 0)} <span class="p">before: ${fmt(t.prev || 0)}</span></div>${note ? `<div class="p" style="margin-top:4px">${note}</div>` : ''}</div>`;
+}
+const insN = n => fmtNum(n || 0), insRs = p => formatRupees(p || 0);
+function insChart(id, cfg) {
+  const el = document.getElementById(id);
+  if (!el || typeof Chart === 'undefined') return;
+  insCharts.push(new Chart(el, cfg));
+}
+function insSeries(key, f) { return (insData.series || []).map(x => f ? f(x[key] || 0) : (x[key] || 0)); }
+function insLabels() { return (insData.series || []).map(x => fmtDay(x.d).replace(/,? \d{4}$/, '')); }
+function insSignup(u) { return u.signup_method === 'google' ? 'Google + mobile OTP' : u.signup_method ? 'Mobile number + OTP' : 'Not recorded'; }
+function drawInsights() {
+  insCharts.forEach(c => c.destroy()); insCharts = [];
+  const d = insData; if (!d) return;
+  const body = document.getElementById('ins-body');
+  const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } } };
+  const mins = v => Math.round(v / 60);
+  if (insTab === 'overview') {
+    const u = d.user, f = d.firsts || {}, k = d.kyc || {}, sc = (d.social || [])[0] || {};
+    const after = ts => {
+      if (!ts || !u.created_at) return '';
+      const m = Math.round((new Date(ts) - new Date(u.created_at)) / 60000);
+      return m < 0 ? '' : ` <span class="t">(${m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days'} after joining)</span>`;
+    };
+    const ev = [[u.created_at, `Signed up with ${insSignup(u)}${u.referred_by ? ` · invited by ${escHtml(u.referred_by_name || u.referred_by)}` : ' · came on their own'}`, true],
+      [sc.created_at, `Social profile created${sc.handle ? ' as @' + escHtml(sc.handle) : ''}`], [f.first_reel_watched, 'Watched their first reel'], [f.first_earning, 'First earning'],
+      [f.first_follow, 'Followed someone for the first time'], [f.first_post, 'Posted for the first time'], [k.submitted_at, 'Sent KYC documents'], [k.verified_at, 'KYC verified'],
+      [k.bank_verified_at, 'Bank account verified'],
+      ...((d.wallet || {}).payouts || []).map(p => [p.paid_at, `Paid ₹${Number(p.amount).toFixed(2)}${p.month ? ' for ' + monthName(p.month) : ''}${p.utr ? ' · UTR ' + escHtml(p.utr) : ''}`]),
+      [u.uninstalled_at, 'Uninstalled the app (approx.)'], [u.banned_at, 'Suspended'], [u.deleted_at, 'Deleted their account']]
+      .filter(e => e[0]).sort((a, b) => new Date(a[0]) - new Date(b[0]));
+    body.innerHTML = `<div class="ins-kpis">
+        ${insKpi('Time in the app', 'app_s', insDur)}${insKpi('Days they opened it', 'active_days', insN)}${insKpi('Reel watching time', 'watch_s', insDur)}
+        ${insKpi('Earned', 'earn_p', insRs)}${insKpi('Posts', 'uploads', insN)}${insKpi('Views on their reels', 'views_in', insN, 'by other people')}
+        ${insKpi('Likes received', 'likes_in', insN)}${insKpi('New followers', 'followers_in', insN)}</div>
+      <div class="ins-grid2">
+        <div class="table-card" style="padding:16px"><h3 style="font-size:14px;margin-bottom:12px">Their journey</h3><ul class="ins-tl">${ev.map(e => `<li>${e[1]}${e[2] ? '' : after(e[0])}<div class="t">${insWhen(e[0])}</div></li>`).join('')}</ul></div>
+        <div class="table-card" style="padding:16px"><h3 style="font-size:14px;margin-bottom:12px">Every day in these dates</h3><div class="chart-box" style="height:260px"><canvas id="ins-c-over"></canvas></div></div>
+      </div>`;
+    insChart('ins-c-over', { type: 'bar', data: { labels: insLabels(), datasets: [
+      { label: 'Minutes in app', data: (d.series || []).map(x => mins((x.app_social || 0) + (x.app_chats || 0) + (x.app_other || 0))), backgroundColor: '#16A085', yAxisID: 'y' },
+      { label: 'Earned ₹', data: insSeries('earn_p', v => v / 100), type: 'line', borderColor: '#F15A24', backgroundColor: '#F15A24', yAxisID: 'y1', tension: .3 }] },
+      options: { ...base, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { display: true, text: 'minutes' } }, y1: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: '₹' } } } } });
+  } else if (insTab === 'activity') {
+    body.innerHTML = `<div class="ins-kpis">${insKpi('Time in the app', 'app_s', insDur)}${insKpi('In Social', 'app_social', insDur)}${insKpi('In Chats', 'app_chats', insDur)}
+        ${insKpi('Reel watching time', 'watch_s', insDur)}${insKpi('Paid watch time', 'paid_watch_s', insDur, 'what hourly pay counted')}${insKpi('Reels watched', 'reels_watched', insN)}
+        ${insKpi('Likes given', 'likes_out', insN)}${insKpi('Comments written', 'comments_out', insN)}${insKpi('People followed', 'follows_out', insN)}</div>
+      <div class="table-card" style="padding:16px"><h3 style="font-size:14px;margin-bottom:12px">Minutes per day</h3><div class="chart-box" style="height:300px"><canvas id="ins-c-act"></canvas></div>
+      <p class="cell-sub" style="margin-top:8px">Time in the app is measured by the app while it's open (newer app versions only). Days with any time in the app since joining: ${fmtNum((d.firsts || {}).days_active_total || 0)}.</p></div>`;
+    insChart('ins-c-act', { type: 'bar', data: { labels: insLabels(), datasets: [
+      { label: 'Social', data: insSeries('app_social', mins), backgroundColor: '#16A085', stack: 'app' }, { label: 'Chats', data: insSeries('app_chats', mins), backgroundColor: '#0A4A42', stack: 'app' },
+      { label: 'Other', data: insSeries('app_other', mins), backgroundColor: '#9AD4C9', stack: 'app' },
+      { label: 'Watching reels', data: insSeries('watch_s', mins), type: 'line', borderColor: '#F15A24', backgroundColor: '#F15A24', stack: 'w', tension: .3 }] },
+      options: { ...base, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: false, beginAtZero: true } } } });
+  } else if (insTab === 'content') {
+    const posts = d.posts || [];
+    body.innerHTML = `<div class="ins-kpis">${insKpi('Posts', 'uploads', insN)}${insKpi('Views received', 'views_in', insN, 'by other people')}${insKpi('Likes received', 'likes_in', insN)}${insKpi('Comments received', 'comments_in', insN)}</div>
+      <div class="table-card" style="padding:16px;margin-bottom:14px"><h3 style="font-size:14px;margin-bottom:12px">Reach per day</h3><div class="chart-box" style="height:260px"><canvas id="ins-c-con"></canvas></div></div>
+      <div class="table-card"><div class="table-header"><h3>Their posts${posts.length ? ` (latest ${posts.length})` : ''}</h3></div><div style="overflow-x:auto"><table>
+        <thead><tr><th></th><th>Posted</th><th>Caption</th><th>Length</th><th>Views</th><th>Likes</th><th>Comments</th><th>People who watched</th><th>Avg watch</th><th>In these dates</th><th>Status</th></tr></thead>
+        <tbody>${posts.map(p => `<tr><td>${p.thumb ? `<img class="ins-thumb" src="${escHtml(p.thumb)}" alt="" loading="lazy">` : '<div class="ins-thumb"></div>'}</td>
+          <td style="font-size:12px;white-space:nowrap">${insWhen(p.created_at)}</td><td style="font-size:12px;max-width:260px">${escHtml(p.caption || '')}${p.category ? `<div class="cell-sub">${escHtml(p.category)}</div>` : ''}</td>
+          <td style="font-size:12px">${p.duration ? Math.round(p.duration) + 's' : p.video ? '—' : 'Photo'}</td><td>${insN(p.views)}</td><td>${insN(p.likes)}</td><td>${insN(p.comments)}</td><td>${insN(p.viewers)}</td>
+          <td style="font-size:12px">${p.viewers ? insDur(p.watch_s / p.viewers) : '—'}</td><td style="font-size:12px">${insN(p.views_range)} views · ${insN(p.likes_range)} likes</td>
+          <td>${p.deleted ? '<span class="badge badge-red">Deleted</span>' : p.rejected ? `<span class="badge badge-red" title="${escHtml(p.rejected_reason || '')}">Removed</span>` : '<span class="badge badge-green">Live</span>'}</td></tr>`).join('') || '<tr><td colspan="11"><div class="empty-state"><p>No posts yet</p></div></td></tr>'}</tbody></table></div></div>`;
+    insChart('ins-c-con', { type: 'bar', data: { labels: insLabels(), datasets: [
+      { label: 'Views', data: insSeries('views_in'), backgroundColor: '#16A085' }, { label: 'Likes', data: insSeries('likes_in'), backgroundColor: '#F15A24' },
+      { label: 'Posts', data: insSeries('uploads'), type: 'line', borderColor: '#0A4A42', backgroundColor: '#0A4A42', tension: .3 }] },
+      options: { ...base, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } } });
+  } else if (insTab === 'earnings') {
+    const w = d.wallet || {}, src = (d.earn_by_source || []).filter(x => x.now || x.prev).sort((a, b) => (b.now || 0) - (a.now || 0)), pays = w.payouts || [];
+    body.innerHTML = `<div class="ins-kpis">${insKpi('Earned in these dates', 'earn_p', insRs)}
+        <div class="ins-kpi"><div class="l">Balance now</div><div class="v">${insRs(w.balance_paise)}</div></div>
+        <div class="ins-kpi"><div class="l">Earned in total</div><div class="v">${insRs(w.lifetime_earned_paise)}</div></div>
+        <div class="ins-kpi"><div class="l">Paid to their bank</div><div class="v">${insRs(w.paid_out_paise)}</div><div class="p">${pays.length} payout${pays.length === 1 ? '' : 's'}</div></div></div>
+      <div class="ins-grid2">
+        <div class="table-card" style="padding:16px"><h3 style="font-size:14px;margin-bottom:12px">Earned per day</h3><div class="chart-box" style="height:260px"><canvas id="ins-c-earn"></canvas></div></div>
+        <div class="table-card"><div class="table-header"><h3>Where it came from</h3></div><table><thead><tr><th>Source</th><th>These dates</th><th>Before</th><th>Change</th></tr></thead>
+          <tbody>${src.map(x => `<tr><td style="font-size:13px">${escHtml(INS_SOURCES[x.source] || prettyType(x.source))}</td><td style="font-weight:700">${insRs(x.now)}</td><td class="cell-sub">${insRs(x.prev)}</td><td>${deltaChip(x.now || 0, x.prev || 0)}</td></tr>`).join('') || '<tr><td colspan="4"><div class="empty-state"><p>No earnings in these dates</p></div></td></tr>'}</tbody></table></div>
+      </div>
+      <div class="table-card" style="margin-top:14px"><div class="table-header"><h3>Payouts</h3></div><table><thead><tr><th>Paid on</th><th>Earnings of</th><th>Amount</th><th>How</th><th>UTR</th></tr></thead>
+        <tbody>${pays.map(p => `<tr><td style="font-size:12px">${insWhen(p.paid_at)}</td><td style="font-size:12px">${p.month ? monthName(p.month) : '—'}</td><td style="font-weight:700;color:var(--green)">₹${Number(p.amount).toFixed(2)}</td><td style="font-size:12px">${escHtml(p.method || '')}</td><td style="font-family:'DM Mono',monospace;font-size:12px">${escHtml(p.utr || '—')}</td></tr>`).join('') || '<tr><td colspan="5"><div class="empty-state"><p>Not paid out yet</p></div></td></tr>'}</tbody></table></div>`;
+    insChart('ins-c-earn', { type: 'bar', data: { labels: insLabels(), datasets: [{ label: 'Earned ₹', data: insSeries('earn_p', v => v / 100), backgroundColor: '#F15A24' }] }, options: { ...base, plugins: { legend: { display: false } } } });
+  } else if (insTab === 'social') {
+    const socials = d.social || [], refs = d.referrals || {};
+    body.innerHTML = `<div class="ins-kpis">${insKpi('New followers', 'followers_in', insN)}${insKpi('Unfollowed them', 'unfollows_in', insN)}${insKpi('They followed', 'follows_out', insN)}
+        ${socials.map(s => `<div class="ins-kpi"><div class="l">@${escHtml(s.handle || '')} now</div><div class="v">${insN(s.followers)}</div><div class="p">followers · following ${insN(s.following)} · ${insN(s.posts)} posts${s.is_private ? ' · private' : ''}</div></div>`).join('')}
+        <div class="ins-kpi"><div class="l">Friends they invited</div><div class="v">${insN(refs.invited)}</div><div class="p">${insN(refs.invited_in_range)} in these dates</div></div></div>
+      <div class="table-card" style="padding:16px"><h3 style="font-size:14px;margin-bottom:12px">Followers per day</h3><div class="chart-box" style="height:260px"><canvas id="ins-c-soc"></canvas></div></div>`;
+    insChart('ins-c-soc', { type: 'bar', data: { labels: insLabels(), datasets: [
+      { label: 'New followers', data: insSeries('followers_in'), backgroundColor: '#16A085' }, { label: 'Unfollows', data: insSeries('unfollows_in', v => -v), backgroundColor: '#B03A2E' }] }, options: base });
+  } else {
+    const u = d.user, k = d.kyc || {};
+    const f = (l, v) => `<div class="detail-field"><div class="df-label">${l}</div><div class="df-value">${v || '—'}</div></div>`;
+    const age = u.dob ? ageOf(u.dob) : null;
+    body.innerHTML = `<div class="table-card" style="padding:16px"><div class="detail-grid">
+      ${f('Name', escHtml(u.name))}${f('Mobile', escHtml(u.phone))}${f('Email', escHtml(u.email))}${f('Gender', escHtml(u.gender))}
+      ${f('Date of birth', u.dob ? escHtml(aadhaarDob(u.dob)) + (age != null ? ` · ${age} years` : '') : '')}${f('State', escHtml(u.state))}
+      ${f('City', u.city ? escHtml(u.city) + (u.region_source === 'ip_estimate' ? '<div class="cell-sub">estimated from network</div>' : '') : '')}${f('ThanqYou ID', escHtml(u.ty_id))}
+      ${f('Signed up with', insSignup(u))}${f('Joined', insWhen(u.created_at))}
+      ${f('Invited by', u.referred_by ? escHtml(u.referred_by_name || u.referred_by) : 'Came on their own')}${f('Their referral code', escHtml(u.referral_code))}
+      ${f('Phone model', escHtml(u.device_model || u.platform) + (u.os_version ? `<div class="cell-sub">${escHtml(u.os_version)}</div>` : ''))}${f('App version', escHtml(u.app_version))}
+      ${f('App language', escHtml(u.language))}${f('Notifications', u.push_enabled === false ? 'Turned off' : u.push_enabled ? 'On' : 'Unknown')}
+      ${f('Last opened', insWhen(u.last_active_at))}${f('Status', insStatus(u))}
+      ${f('KYC', escHtml(insKycText(k)) + (k.verified_at ? `<div class="cell-sub">${insWhen(k.verified_at)}</div>` : '') + (k.rejections ? `<div class="cell-sub">rejected ${k.rejections} time${k.rejections > 1 ? 's' : ''}</div>` : ''))}
+      ${f('Bank', k.bank_verified ? 'Verified' : k.bank_saved ? 'Added, not verified' : 'Not added')}
+      ${u.banned_at ? f('Suspended', insWhen(u.banned_at) + (u.ban_reason ? ' · ' + escHtml(u.ban_reason) : '')) : ''}
+      ${f('Social accounts', (d.social || []).map(s => `@${escHtml(s.handle || '')}${s.is_private ? ' (private)' : ''} · since ${formatDate(s.created_at)}`).join('<br>'))}
+      ${f('Firebase UID', `<span style="font-size:11px;font-family:'DM Mono',monospace">${escHtml(u.firebase_uid)}</span>`)}
+    </div></div>`;
+  }
 }
 
 // Runs last: the range controls depend on constants declared throughout this script
