@@ -873,21 +873,13 @@
       KYC
     </div>
     <div class="nav-section">Finance</div>
-    <div class="nav-item" onclick="showPage('wallet',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-      Wallet & Finance
-    </div>
     <div class="nav-item" onclick="showPage('referrals',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       Referrals
     </div>
     <div class="nav-item" onclick="showPage('payouts',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-      Creator Payouts
-    </div>
-    <div class="nav-item" onclick="showPage('bankdetails',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
-      Bank Details
+      Payouts
     </div>
     <div class="nav-item" onclick="showPage('bank',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M12 3l9 7H3z"/><path d="M5 10v11M9.5 10v11M14.5 10v11M19 10v11"/></svg>
@@ -1877,33 +1869,6 @@
         </div>
       </div>
 
-      <!-- WALLET -->
-      <div class="page" id="page-wallet">
-        <div class="mini-stats">
-          <div class="mini-stat"><div class="ms-val" id="w-total">—</div><div class="ms-label">Total Distributed</div></div>
-          <div class="mini-stat"><div class="ms-val" id="w-today">—</div><div class="ms-label">Earned Today</div></div>
-          <div class="mini-stat"><div class="ms-val" id="w-pending">—</div><div class="ms-label">Payout Pending</div></div>
-        </div>
-        <div class="table-card">
-          <div class="table-header">
-            <h3>All Transactions</h3>
-            <div class="search-box">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-              <input id="txn-search" placeholder="Search user, type..." oninput="filterTxns()">
-            </div>
-            <select id="txn-filter" onchange="filterTxns()" style="background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:7px 10px;color:var(--white);font-family:'DM Sans',sans-serif;font-size:13px;outline:none">
-              <option value="">All Types</option>
-              <option value="welcome">Welcome</option>
-              <option value="referral">Referral</option>
-              <option value="earn">Earnings</option>
-              <option value="payout">Payout</option>
-            </select>
-          </div>
-          <table><thead><tr><th>User</th><th>Total Earned</th><th>Transactions</th><th>Last Activity</th></tr></thead>
-          <tbody id="txn-body"><tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
-          <div class="pagination"><span id="txn-count">Loading...</span><div class="pag-btns"><button class="pag-btn" onclick="txnPage(-1)">← Prev</button><button class="pag-btn active" id="txn-page-num">1</button><button class="pag-btn" onclick="txnPage(1)">Next →</button></div></div>
-        </div>
-      </div>
 
       <!-- REFERRALS -->
       <div class="page" id="page-referrals">
@@ -1965,6 +1930,38 @@
       </div>
 
       <div class="page" id="page-payouts">
+        <div class="seg metrics-tabs" id="pay-tabs" role="tablist" aria-label="Payouts view">
+          <button class="active" data-tab="wallet" onclick="setPayTab('wallet')">Wallet &amp; Finance</button>
+          <button data-tab="payouts" onclick="setPayTab('payouts')">Creator Payouts</button>
+          <button data-tab="bankdetails" onclick="setPayTab('bankdetails')">Bank Details</button>
+        </div>
+        <div id="pm-wallet">
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="ms-val" id="w-total">—</div><div class="ms-label">Total Distributed</div></div>
+          <div class="mini-stat"><div class="ms-val" id="w-today">—</div><div class="ms-label">Earned Today</div></div>
+          <div class="mini-stat"><div class="ms-val" id="w-pending">—</div><div class="ms-label">Payout Pending</div></div>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <h3>All Transactions</h3>
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input id="txn-search" placeholder="Search user, type..." oninput="filterTxns()">
+            </div>
+            <select id="txn-filter" onchange="filterTxns()" style="background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:7px 10px;color:var(--white);font-family:'DM Sans',sans-serif;font-size:13px;outline:none">
+              <option value="">All Types</option>
+              <option value="welcome">Welcome</option>
+              <option value="referral">Referral</option>
+              <option value="earn">Earnings</option>
+              <option value="payout">Payout</option>
+            </select>
+          </div>
+          <table><thead><tr><th>User</th><th>Total Earned</th><th>Transactions</th><th>Last Activity</th></tr></thead>
+          <tbody id="txn-body"><tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+          <div class="pagination"><span id="txn-count">Loading...</span><div class="pag-btns"><button class="pag-btn" onclick="txnPage(-1)">← Prev</button><button class="pag-btn active" id="txn-page-num">1</button><button class="pag-btn" onclick="txnPage(1)">Next →</button></div></div>
+        </div>
+        </div>
+        <div id="pm-payouts" hidden>
         <div class="py-banner" id="py-mode"></div>
         <div class="mini-stats">
           <div class="mini-stat"><div class="ms-val" id="py-due-count">—</div><div class="ms-label">Still to pay</div></div>
@@ -1990,9 +1987,8 @@
           <table><thead><tr><th>Paid on</th><th>User</th><th>Earnings of</th><th>Amount</th><th>How</th><th>Bank</th><th>UTR / reference</th></tr></thead>
           <tbody id="py-history-body"></tbody></table>
         </div>
-      </div>
-      <!-- BANK DETAILS: everyone with verified KYC who saved a bank account -->
-      <div class="page" id="page-bankdetails">
+        </div>
+        <div id="pm-bankdetails" hidden>
         <div class="mini-stats">
           <div class="mini-stat"><div class="ms-val" id="bd-n">—</div><div class="ms-label">Bank details added</div></div>
           <div class="mini-stat"><div class="ms-val" id="bd-v">—</div><div class="ms-label">Bank verified</div></div>
@@ -2011,6 +2007,7 @@
           <p class="cell-sub" style="padding:0 18px 10px">Only users with verified KYC. Account numbers are hidden here; "Show bank details" shows the full number and is logged.</p>
           <table><thead><tr><th>User</th><th>Account holder name</th><th>Bank</th><th>Balance</th><th>Paid so far</th><th>Action</th></tr></thead>
           <tbody id="bd-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+        </div>
         </div>
       </div>
       <!-- LEFT THE APP -->
@@ -2670,7 +2667,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
   dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Count', users:'Users', content:'Content', subscriptions:'Subscriptions', kyc:'KYC Verification', 
-  wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
+  referrals:'Referrals', payouts:'Payouts', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
 function showPage(name, el) {
@@ -2689,7 +2686,7 @@ function showPage(name, el) {
   window.scrollTo(0, 0);
   const loaders = {
     dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, users: loadUsersPage, content: loadContentPage, subscriptions: loadSubscriptions,
-    kyc: loadKycPage, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bankdetails: loadBankDetails, bank: loadBank,
+    kyc: loadKycPage, referrals: loadReferrals, payouts: loadPayPage, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
   if (loaders[name]) loaders[name]();
@@ -2752,7 +2749,7 @@ function refreshCurrentPage() {
   const active = document.querySelector('.nav-item.active');
   const page = active?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
   if (page) {
-    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsersPage,content:loadContentPage,subscriptions:loadSubscriptions,kyc:loadKycPage,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
+    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsersPage,content:loadContentPage,subscriptions:loadSubscriptions,kyc:loadKycPage,referrals:loadReferrals,payouts:loadPayPage,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
     if (loaders[page]) loaders[page]();
   }
 }
@@ -7476,6 +7473,16 @@ function payDayFor(m) { // statements for month m are paid from the 5th of the n
   return new Date(Date.UTC(y, mo, 5)).toLocaleString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 let pyMonths = [], pyHist = [], pyMonthPicked = false;
+// Payouts page (real money): Wallet & Finance | Creator Payouts | Bank Details.
+let payTab = 'wallet';
+function setPayTab(t, noLoad) {
+  payTab = t;
+  document.querySelectorAll('#pay-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  ['wallet', 'payouts', 'bankdetails'].forEach(k => { document.getElementById('pm-' + k).hidden = k !== t; });
+  if (noLoad) return;
+  ({ wallet: () => loadWallet(), payouts: () => loadPayouts(), bankdetails: () => loadBankDetails() })[t]();
+}
+function loadPayPage() { setPayTab(payTab); }
 async function loadPayouts(keepMonth) {
   document.getElementById('py-body').innerHTML = '<tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr>';
   document.getElementById('py-history-body').innerHTML = '';
