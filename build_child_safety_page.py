@@ -115,7 +115,7 @@ def page(title, body):
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{title} - ThanQYou</title>
 <meta name="description" content="{PAGE_DESCRIPTIONS.get(title, '')}">
-<link rel="icon" type="image/png" href="/images/icon-192.png">
+<link rel="icon" type="image/png" href="/images/logo-mark.png?v=1">
 {STYLE_BLOCK}
 </head>
 <body>
