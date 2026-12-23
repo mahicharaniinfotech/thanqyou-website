@@ -582,6 +582,7 @@
   .tool-select { background:var(--dark2); border:1px solid var(--dark4); border-radius:9px; padding:7px 10px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:13px; outline:none; }
   .metrics-tabs { margin-bottom:16px; }
   .metrics-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  #page-metrics > .metrics-kpis { grid-template-columns:repeat(4,minmax(0,1fr)); }
   #apps-user-kpis { grid-template-columns:repeat(7,minmax(0,1fr)); }
   @media (max-width:1280px) { #apps-user-kpis { grid-template-columns:repeat(4,minmax(0,1fr)); } }
   .ap-deleted-card { text-align:left; font-family:inherit; color:inherit; cursor:pointer; }
@@ -617,7 +618,7 @@
   .biz-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
   .empty-cta { text-align:center; padding:36px 20px; color:var(--grey); font-size:13px; line-height:1.6; }
   .empty-cta b { color:var(--white); display:block; font-size:15px; margin-bottom:4px; }
-  @media (max-width:1280px) { .metrics-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:1280px) { .metrics-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } #page-metrics > .metrics-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   #page-metrics thead th { white-space:normal; line-height:1.3; vertical-align:bottom; }
   #page-metrics td, #page-metrics thead th { padding-left:12px; padding-right:12px; }
   #page-metrics tbody tr.clickable { cursor:pointer; }
@@ -1190,28 +1191,30 @@
           <button data-tab="creators" onclick="setMetricsTab('creators')">Top creators</button>
         </div>
         <div class="mini-stats metrics-kpis">
-          <div class="mini-stat"><div class="ms-val" id="mt-active">—</div><div class="ms-label">Posts with plays</div></div>
-          <div class="mini-stat"><div class="ms-val" id="mt-plays">—</div><div class="ms-label">Plays</div></div>
-          <div class="mini-stat"><div class="ms-val" id="mt-views">—</div><div class="ms-label">Counted views</div></div>
-          <div class="mini-stat"><div class="ms-val" id="mt-watch">—</div><div class="ms-label">Watch time</div></div>
-          <div class="mini-stat"><div class="ms-val" id="mt-likes">—</div><div class="ms-label">Likes</div></div>
-          <div class="mini-stat"><div class="ms-val" id="mt-shares">—</div><div class="ms-label">Shares</div></div>
+          <div class="mini-stat"><div class="ms-val" id="mt-active">—</div><div class="ms-label">Posts watched</div><div class="ms-sub">different posts played at least once</div></div>
+          <div class="mini-stat"><div class="ms-val" id="mt-uploaded">—</div><div class="ms-label">New posts</div><div class="ms-sub">uploaded in these dates</div></div>
+          <div class="mini-stat"><div class="ms-val" id="mt-plays">—</div><div class="ms-label">Plays</div><div class="ms-sub">every time a reel started playing</div></div>
+          <div class="mini-stat"><div class="ms-val" id="mt-views">—</div><div class="ms-label">Counted views</div><div class="ms-sub">15+ seconds, once per person per reel</div></div>
+          <div class="mini-stat"><div class="ms-val" id="mt-reach">—</div><div class="ms-label">People reached</div><div class="ms-sub">different viewers who played or viewed</div></div>
+          <div class="mini-stat"><div class="ms-val" id="mt-watch">—</div><div class="ms-label">Watch time</div><div class="ms-sub">total time spent watching</div></div>
+          <div class="mini-stat"><div class="ms-val" id="mt-likes">—</div><div class="ms-label">Likes</div><div class="ms-sub">given in these dates</div></div>
+          <div class="mini-stat"><div class="ms-val" id="mt-shares">—</div><div class="ms-label">Shares</div><div class="ms-sub">given in these dates</div></div>
         </div>
         <div class="settings-card" id="feed-coverage-card" style="margin-bottom:16px">
           <div class="table-header" style="padding-bottom:12px">
             <h3>Feed coverage</h3>
-            <span class="kpi-sub" id="fc-sub" style="font-size:12px;color:var(--grey)">How much of the reel library viewers have been shown</span>
+            <span class="kpi-sub" id="fc-sub" style="font-size:12px;color:var(--grey)">How much of the reel library viewers played in these dates</span>
           </div>
           <div class="mini-stats">
-            <div class="mini-stat"><div class="ms-val" id="fc-avg">—</div><div class="ms-label">Avg library seen per viewer</div></div>
+            <div class="mini-stat"><div class="ms-val" id="fc-avg">—</div><div class="ms-label">Avg library played per viewer</div></div>
             <div class="mini-stat"><div class="ms-val" id="fc-median">—</div><div class="ms-label">Median viewer</div></div>
-            <div class="mini-stat"><div class="ms-val" id="fc-reached">—</div><div class="ms-label">Reels shown to someone</div></div>
-            <div class="mini-stat"><div class="ms-val" id="fc-unreached">—</div><div class="ms-label">Reels not yet shown</div></div>
+            <div class="mini-stat"><div class="ms-val" id="fc-reached">—</div><div class="ms-label">Reels played by someone</div></div>
+            <div class="mini-stat"><div class="ms-val" id="fc-unreached">—</div><div class="ms-label">Reels nobody played</div></div>
           </div>
         </div>
         <div class="table-card" id="metrics-posts-card">
           <div class="table-header">
-            <h3>Post performance</h3>
+            <h3>Post performance <span class="cell-sub" id="mp-count" style="font-weight:500"></span></h3>
             <div class="th-tools">
               <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="mp-search" placeholder="Search caption or @creator..." oninput="renderMetricsPosts()"></div>
               <select id="mp-type" onchange="renderMetricsPosts()" class="tool-select"><option value="">All posts</option><option value="reel">Reels only</option><option value="photo">Photos only</option></select>
@@ -1223,7 +1226,7 @@
         </div>
         <div class="table-card" id="metrics-users-card" style="display:none">
           <div class="table-header">
-            <h3>Creator reach</h3>
+            <h3>Creator reach <span class="cell-sub" id="mu-count" style="font-weight:500"></span></h3>
             <div class="th-tools">
               <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="mu-search" placeholder="Search name or @username..." oninput="renderMetricsUsers()"></div>
               <button class="btn btn-ghost" onclick="downloadMetricsCSV('users')">Download CSV</button>
@@ -3627,28 +3630,51 @@ function loadActiveUsers() {
   loadAuMonth();
 }
 
-// Feed coverage: how much of the reel library viewers have actually been
-// shown (reads reel_impressions server-side). Not range-scoped - it's a
-// running library-wide figure, so it loads independently of the table.
-async function loadFeedCoverage() {
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  try {
-    const c = await rpc('admin_feed_coverage', {});
-    const d = Array.isArray(c) ? c[0] : c;
-    if (!d) return;
-    set('fc-avg', `${(+d.avg_coverage_pct || 0).toFixed(1)}%`);
-    set('fc-median', `${(+d.median_coverage_pct || 0).toFixed(1)}%`);
-    set('fc-reached', `${fmtNum(d.reels_reached)} / ${fmtNum(d.total_reels)}`);
-    set('fc-unreached', fmtNum(d.reels_unreached));
-    set('fc-sub', `${fmtNum(d.active_viewers)} viewers · each has been shown ${(+d.avg_reels_seen || 0).toFixed(0)} of ${fmtNum(d.total_reels)} reels on average`);
-  } catch (e) {
-    set('fc-sub', `Couldn't load coverage: ${e.message}`);
+// Page every row of a set-returning RPC: the API returns at most 1,000 rows
+// per call, which used to cap the Metrics tables (and totals) at 1,000.
+async function rpcAll(fn, args, page = 1000) {
+  const out = [];
+  for (let offset = 0; ; offset += page) {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-proxy/rest/rpc/${fn}?limit=${page}&offset=${offset}`, {
+      method: 'POST',
+      headers: { 'x-admin-session': sessionToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args)
+    });
+    const d = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((d && (d.message || d.error)) || `HTTP ${res.status}`);
+    if (!Array.isArray(d)) return d;
+    out.push(...d);
+    if (d.length < page) return out;
   }
 }
 
+// Cards + feed coverage come from admin_metrics_summary, computed in SQL with
+// the same rules as the two tables, so all three tabs show the same numbers.
+// Coverage follows the dates using reels actually played; "ever shown" is the
+// running all-time feed figure (impressions only keep the latest showing).
+function renderMetricsSummary(sm) {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  const t = (sm && sm.totals) || {}, c = (sm && sm.coverage) || {};
+  set('mt-active', fmtNum(t.posts_watched || 0));
+  set('mt-uploaded', fmtNum(t.posts_uploaded || 0));
+  set('mt-plays', fmtNum(t.plays || 0));
+  set('mt-views', fmtNum(t.views || 0));
+  set('mt-reach', fmtNum(t.reach || 0));
+  set('mt-watch', fmtDuration(t.watch_seconds || 0));
+  set('mt-likes', fmtNum(t.likes || 0));
+  set('mt-shares', fmtNum(t.shares || 0));
+  set('fc-avg', `${(+c.avg_pct || 0).toFixed(1)}%`);
+  set('fc-median', `${(+c.median_pct || 0).toFixed(1)}%`);
+  set('fc-reached', `${fmtNum(c.reels_played || 0)} / ${fmtNum(c.library || 0)}`);
+  set('fc-unreached', fmtNum(c.reels_unplayed || 0));
+  set('fc-sub', `${fmtNum(c.viewers || 0)} viewers in these dates · each played ${(+c.avg_reels || 0).toFixed(0)} of ${fmtNum(c.library || 0)} reels on average · ever shown in feeds: ${fmtNum(c.ever_shown || 0)}`);
+}
+
+let metricsReq = 0, metricsSummary = null;
+const METRICS_SHOW = 300;
 async function loadMetrics() {
   await ensureAvatars();
-  loadFeedCoverage();
+  const req = ++metricsReq;
   const { from, to } = getRange('metrics');
   document.getElementById('metrics-range-label').textContent = `${accountMode === 'business' ? 'Business accounts' : 'Personal accounts'} · ${rangeLabel(from, to)}`;
   document.querySelector('#page-metrics .dash-head h2').textContent = accountMode === 'business' ? 'Business reels & reach' : 'Reach metrics';
@@ -3657,24 +3683,25 @@ async function loadMetrics() {
   document.getElementById('mp-body').innerHTML = loading;
   document.getElementById('mu-body').innerHTML = loading;
   document.getElementById('mc-body').innerHTML = loading.replace('colspan="11"', 'colspan="10"');
+  ['mt-active', 'mt-uploaded', 'mt-plays', 'mt-views', 'mt-reach', 'mt-watch', 'mt-likes', 'mt-shares', 'fc-avg', 'fc-median', 'fc-reached', 'fc-unreached']
+    .forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '…'; });
+  ['mp-count', 'mu-count'].forEach(id => { document.getElementById(id).textContent = ''; });
+  let posts, users, sm;
   try {
-    const args = rangeToTs('metrics');
-    const typed = { ...args, p_account_type: accountMode };
-    [metricsPosts, metricsUsers] = await Promise.all([rpc('admin_post_metrics', typed), rpc('admin_creator_metrics', typed)]);
+    const typed = { ...rangeToTs('metrics'), p_account_type: accountMode };
+    [sm, posts, users] = await Promise.all([rpc('admin_metrics_summary', typed), rpcAll('admin_post_metrics', typed), rpcAll('admin_creator_metrics', typed)]);
   } catch (e) {
+    if (req !== metricsReq) return;
     const err = `<tr><td colspan="11"><div class="empty-state"><p>Couldn't load metrics: ${escHtml(e.message)}</p></div></td></tr>`;
     document.getElementById('mp-body').innerHTML = err;
     document.getElementById('mu-body').innerHTML = err;
     document.getElementById('mc-body').innerHTML = err.replace('colspan="11"', 'colspan="10"');
+    document.getElementById('fc-sub').textContent = `Couldn't load: ${e.message}`;
     return;
   }
-  const sum = k => metricsPosts.reduce((t, r) => t + Number(r[k] || 0), 0);
-  document.getElementById('mt-active').textContent = fmtNum(metricsPosts.filter(r => r.plays > 0).length);
-  document.getElementById('mt-plays').textContent = fmtNum(sum('plays'));
-  document.getElementById('mt-views').textContent = fmtNum(sum('views'));
-  document.getElementById('mt-watch').textContent = fmtDuration(sum('watch_seconds'));
-  document.getElementById('mt-likes').textContent = fmtNum(sum('likes'));
-  document.getElementById('mt-shares').textContent = fmtNum(sum('shares'));
+  if (req !== metricsReq) return;
+  metricsSummary = sm; metricsPosts = posts || []; metricsUsers = users || [];
+  renderMetricsSummary(sm);
   renderMetricsPosts();
   renderMetricsUsers();
   loadMetricsCreators();
@@ -3687,8 +3714,10 @@ function renderMetricsPosts() {
     (!q || plainLower(r.caption).includes(q) || plainLower(r.handle).includes(q)) &&
     (!type || (type === 'reel') === !!r.is_reel));
   const body = document.getElementById('mp-body');
+  const watched = rows.filter(r => r.plays > 0).length;
+  document.getElementById('mp-count').textContent = `· ${fmtNum(rows.length)} posts with activity · ${fmtNum(watched)} watched` + (rows.length > METRICS_SHOW ? ` · top ${METRICS_SHOW} by plays shown, search or Download CSV for all` : '');
   if (!rows.length) { body.innerHTML = '<tr><td colspan="11"><div class="empty-state"><p>No post activity in this period</p></div></td></tr>'; return; }
-  body.innerHTML = rows.map(r => `<tr class="clickable" onclick="openMetricsDetail('post','${r.post_id}')">
+  body.innerHTML = rows.slice(0, METRICS_SHOW).map(r => `<tr class="clickable" onclick="openMetricsDetail('post','${r.post_id}')">
     <td><div class="post-cell"><span class="badge ${r.is_reel ? 'badge-red' : 'badge-blue'}">${r.is_reel ? 'Reel' : 'Post'}</span>
       <div class="pc-text"><div class="pc-cap">${escHtml(r.caption || '(no caption)')}</div><div class="pc-sub">@${escHtml(r.handle || '—')}</div></div></div></td>
     <td style="font-size:12px;white-space:nowrap">${dateTimeCell(r.created_at)}</td>
@@ -3708,6 +3737,7 @@ function renderMetricsUsers() {
   const q = plainLower(document.getElementById('mu-search').value).replace(/^@/, '');
   const rows = metricsUsers.filter(r => !q || plainLower(r.handle).includes(q) || plainLower(r.display_name).includes(q));
   const body = document.getElementById('mu-body');
+  document.getElementById('mu-count').textContent = `· ${fmtNum(rows.length)} creators with activity`;
   if (!rows.length) { body.innerHTML = '<tr><td colspan="11"><div class="empty-state"><p>No creator activity in this period</p></div></td></tr>'; return; }
   body.innerHTML = rows.map(r => `<tr class="clickable" onclick="openMetricsDetail('user','${escHtml(r.social_uid)}')">
     <td><div class="avatar-cell">${avatarHtml(r.social_uid, r.display_name || r.handle)}
