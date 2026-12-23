@@ -99,6 +99,10 @@
   .target-pill { display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border:none; border-radius:20px; background:rgba(201,138,42,0.12); color:#8A5A12; font-family:inherit; font-size:12px; font-weight:600; white-space:nowrap; cursor:pointer; }
   .target-pill b { font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; color:#6E440A; }
   .target-pill[hidden], #notif-btn[hidden] { display:none; }
+  .target-pill .tp-arrow { font-size:15px; margin-left:2px; color:#C98A2A; }
+  .target-pill:not([hidden]) + .goal-strip { margin-left:-4px; }
+  @media (max-width:1240px) { .target-pill .tp-arrow { display:none; } }
+  @media (min-width:769px) { .mode-switch { flex-direction:column; } .mode-switch span { padding:4px 12px; font-size:12px; } }
   @media (max-width:1400px) { #notif-btn .btn-text { display:none; } }
   .goal-strip { display:inline-flex; flex-direction:column; align-items:stretch; gap:3px; position:relative; min-width:330px; flex:0 1 auto; min-width:0; padding:5px 12px; border:1px solid var(--line); border-radius:12px; background:#FBFAF9; color:inherit; font-family:inherit; text-align:left; cursor:pointer; }
   .goal-strip[hidden], #user-state[hidden] { display:none; }
@@ -234,18 +238,20 @@
   /* Latest signup: a news-style ticker under the date filter */
   .dash-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
   .dash-range-note { font-size:12.5px; color:var(--grey); }
-  .signup-ticker { display:flex; align-items:center; gap:0; margin-bottom:18px; background:var(--dark2); border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:var(--shadow-sm); }
+  .dash-toolbar .dash-filter { gap:0; background:var(--dark2); border:1px solid var(--line); border-radius:12px; padding:3px 4px; box-shadow:var(--shadow-sm); }
+  .dash-toolbar .dash-filter .seg, .dash-toolbar .dash-filter .date-range { border:none; box-shadow:none; background:none; }
+  .dash-toolbar .dash-filter .date-range { border-left:1px solid var(--line); border-radius:0; margin-left:4px; padding-left:12px; }
+  .signup-ticker { display:flex; align-items:center; margin:0 0 14px; overflow:hidden; }
   .signup-ticker:has(.last-signup:empty) { display:none; }
-  .st-badge { flex:none; display:inline-flex; align-items:center; gap:7px; align-self:stretch; padding:0 14px; background:#0A4A42; color:#fff; font-size:10.5px; font-weight:800; letter-spacing:1px; text-transform:uppercase; }
-  .st-badge .live-dot { background:#7FE3C9; }
-  .st-track { position:relative; flex:1; min-width:0; height:46px; overflow:hidden; }
+  .st-track { position:relative; flex:1; min-width:0; height:36px; overflow:hidden; }
   .last-signup { position:absolute; top:50%; left:100%; display:inline-flex; align-items:center; gap:10px; white-space:nowrap; font-size:13px; color:var(--white);
     animation:stTick 22s linear infinite; }
   .signup-ticker:hover .last-signup { animation-play-state:paused; }
   .last-signup:empty { display:none; }
   .last-signup .av { width:30px; height:30px; font-size:11px; flex:none; }
   .last-signup .ls-text { display:inline-flex; align-items:center; gap:10px; }
-  .last-signup .ls-k { display:none; }
+  .last-signup .ls-k { font-size:10.5px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--green); }
+  .last-signup .ls-k::after { content:' ·'; color:var(--grey); }
   .last-signup .ls-name { font-weight:700; }
   .last-signup .ls-time { color:var(--grey); }
   .last-signup .ls-tag { font-size:10px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--dark3); color:var(--grey2); margin-left:6px; }
@@ -1000,6 +1006,7 @@
         <div class="topbar-sub" id="topbar-date"></div>
         <div class="topbar-sub" id="topbar-time"></div>
       </div>
+      <button class="target-pill" id="target-pill" onclick="openGoalPlan()" title="Users still to sign up to reach 1,000,000 by 31 Oct 2027">🎯 <b id="target-left">—</b><span class="tp-text" id="target-short">to 1M</span><span class="tp-arrow" aria-hidden="true">→</span></button>
       <button class="goal-strip" id="goal-strip" onclick="openGoalPlan()" title="Open target details and monthly plan">
         <span class="gs-cell"><span class="gs-label" id="gs-month-label">This month</span><span class="gs-value"><span id="gs-month">—</span><small class="gs-extra" id="gs-month-extra"></small></span><span class="gs-bar"><span id="gs-month-bar" style="width:0"></span></span></span>
         <span class="gs-cell"><span class="gs-label" id="gs-cum-label">Total</span><span class="gs-value"><span id="gs-cum">—</span><small class="gs-extra" id="gs-cum-extra"></small></span><span class="gs-bar"><span id="gs-cum-bar" style="width:0"></span></span></span>
@@ -1010,7 +1017,6 @@
         <label><input type="radio" name="acct-mode" value="business" onchange="setAccountMode(this.value)"><span>Business</span></label>
       </div>
       <div class="topbar-actions">
-        <button class="target-pill" id="target-pill" onclick="openGoalPlan()" title="Users still to sign up to reach 1,000,000 by 31 Oct 2027">🎯 <b id="target-left">—</b><span class="tp-text" id="target-short">to 1M</span></button>
         <button class="btn btn-ghost" id="notif-btn" onclick="enableDesktopAlerts()" title="Get a desktop notification for new signups and uploads" hidden>🔔 <span class="btn-text">Alerts</span></button>
         <span class="live-pill"><span class="live-dot"></span><span class="btn-text">Live</span></span>
         <button class="btn btn-ghost" onclick="refreshCurrentPage()">
@@ -1028,7 +1034,6 @@
           <span class="dash-range-note" id="dash-range-label">All time</span>
         </div>
         <div class="signup-ticker" title="Hover to pause">
-          <span class="st-badge"><span class="live-dot"></span>Last signup</span>
           <div class="st-track"><div class="last-signup" id="last-signup" aria-live="polite"></div></div>
         </div>
 
