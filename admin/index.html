@@ -245,31 +245,29 @@
   /* Latest signup: a news-style ticker under the date filter */
   .dash-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
   .dash-range-note { font-size:12.5px; color:var(--grey); }
-  /* Presets + dates in ONE box. Stacked when the space is narrow, one line when it fits. */
-  .dash-toolbar, #watch-card, #page-dashboard .chart-card { container-type:inline-size; }
-  .dash-toolbar { display:block; }
-  .dash-filter.one-card { display:flex; flex-direction:column; align-items:stretch; gap:0; width:100%; box-sizing:border-box; background:var(--dark2); border:1px solid var(--line); border-radius:12px; padding:3px; box-shadow:var(--shadow-sm); }
-  .dash-filter.one-card .seg, .dash-filter.one-card .date-range { border:none; box-shadow:none; background:none; }
-  .dash-filter.one-card .seg { display:flex; width:auto; }
-  .dash-filter.one-card .seg button { flex:1 1 auto; text-align:center; }
-  .dash-filter.one-card .date-range { border-top:1px solid var(--line); border-radius:0; padding:6px 8px; }
-  @container (min-width:660px) {
-    .dash-filter.one-card { flex-direction:row; flex-wrap:nowrap; align-items:center; width:fit-content; max-width:100%; }
-    .dash-filter.one-card .seg button { flex:none; }
-    .dash-filter.one-card .date-range { display:inline-flex; width:auto; border-top:none; border-left:1px solid var(--line); margin-left:4px; padding:2px 6px 2px 10px; }
-    .dash-filter.one-card .date-range input[type=date] { min-height:0; padding:4px 2px; background:none; border:none; font-size:12.5px !important; }
+  /* Date filter card (every page): presets | custom dates | All time, in one card. */
+  .range-card { flex-wrap:wrap; align-items:center; max-width:100%; }
+  .range-card .date-range { border:none; box-shadow:none; background:none; border-radius:0; }
+  @media (min-width:901px) {
+    .range-card .date-range { display:inline-flex; border-left:1px solid var(--line); border-right:1px solid var(--line); margin:0 4px; padding:0 8px; }
+    .range-card .date-range input[type=date] { padding:4px 2px; }
   }
-  @container (min-width:660px) and (max-width:799px) {
-    .dash-filter.one-card .date-range > svg, .dash-filter.one-card .date-range .dr-lbl:first-of-type { display:none; }
-    .dash-filter.one-card .seg button { padding:6px 9px; }
+  /* Narrow: presets (with All time) on one row, custom dates on a second row, same card */
+  @media (max-width:900px) {
+    .range-card .date-range { order:10; flex-basis:100%; border-top:1px solid var(--line); margin-top:3px; padding:6px 4px 3px; }
+  }
+  #watch-card { container-type:inline-size; }
+  @container (max-width:759px) {
+    .range-card { width:100%; }
+    .seg.range-card button { flex:1 1 auto; text-align:center; }
+    .range-card .date-range { order:10; flex-basis:100%; border-left:none; border-right:none; border-top:1px solid var(--line); margin:3px 0 0; padding:6px 8px 3px; }
   }
   @media (max-width:480px) {
-    .dash-filter.one-card .seg { flex-wrap:nowrap; }
-    .dash-filter.one-card .seg button { padding:7px 4px; font-size:12px; }
-    .dash-filter.one-card .date-range { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
-    .dash-filter.one-card .date-range .dr-lbl { display:none; }
+    .seg.range-card button { padding:7px 3px; font-size:12px; }
+    .range-card .date-range { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+    .range-card .date-range .dr-lbl { display:none; }
   }
-  .watch-filter.one-card { margin-top:10px; }
+  .watch-filter { margin-top:10px; }
   .signup-ticker { display:flex; align-items:center; margin:-6px 0 8px; overflow:hidden; }
   .signup-ticker:has(.last-signup:empty) { display:none; }
   .st-track { position:relative; flex:1; min-width:0; height:36px; overflow:hidden; }
@@ -1063,7 +1061,7 @@
           <div class="st-track"><div class="last-signup" id="last-signup" aria-live="polite"></div></div>
         </div>
         <div class="dash-toolbar">
-          <div class="dash-filter one-card" data-range="dash" data-default="all"></div>
+          <div class="dash-filter" data-range="dash" data-default="all"></div>
           <span class="dash-range-note" id="dash-range-label" hidden></span>
         </div>
 
@@ -1110,7 +1108,7 @@
               <div><div class="stat-label">Reel watching</div><div class="watch-range" id="w-range"></div></div>
               <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></div>
             </div>
-            <div class="dash-filter watch-filter one-card" data-range="watch" data-default="all"></div>
+            <div class="dash-filter watch-filter" data-range="watch" data-default="all"></div>
             <div class="watch-grid">
               <div title="Different people who watched a reel in these dates"><span>Users watched</span><b id="w-users">—</b></div>
               <div title="Total time spent watching reels in these dates"><span>Watch time</span><b id="w-time">—</b><em id="w-avg"></em></div>
@@ -1131,7 +1129,7 @@
               <div><h3>Signups &amp; posts</h3><p id="trend-sub">Daily</p></div>
               <div class="chart-legend"><span><i style="background:#15616D"></i>Signups</span><span><i style="background:#8A8591"></i>Posts</span></div>
             </div>
-            <div class="dash-filter chart-range one-card" data-range="trend" data-default="14d" data-presets="trend"></div>
+            <div class="dash-filter chart-range" data-range="trend" data-default="14d" data-presets="trend"></div>
             <div class="chart-box"><canvas id="signupChart" role="img" aria-label="Daily signups and posts"></canvas></div>
           </div>
         </div>
@@ -4421,12 +4419,19 @@ const RANGE_PRESETS = [['today','Today'],['yesterday','Yesterday'],['7d','7 days
 const PRESET_SETS = { ins: [['7d','7 days'],['30d','30 days'],['month','This month'],['lastmonth','Last month'],['90d','90 days'],['all','Since joining']], trend: [['7d','7 days'],['14d','14 days'],['30d','30 days'],['90d','90 days'],['month','This month']] };
 const RANGE_RENDER = { trend: () => renderTrendChartRange(), watch: () => renderWatchCard(), dash: () => renderDashStats(), chats: () => renderChats(), bank: () => renderBank(), users: () => filterUsers(), content: () => renderContentRange(), metrics: () => loadMetrics(), biz: () => loadBizOverview(), bizlist: () => loadBusinessList(), promo: () => loadPromos(), apps: () => loadInstalls(), analytics: () => loadAnalytics(), act: () => { loadActivityWatch(); filterActivity(); }, ins: () => renderInsights() };
 
+// Every date filter is ONE card: the quick presets, then custom From-To dates,
+// then "All time" (or "Since joining") last. Sets without an all-time option
+// end with the custom dates.
 function rangeControlsHTML(prefix, active, presets = RANGE_PRESETS) {
-  return `<div class="seg" id="${prefix}-seg" role="group" aria-label="Date presets">`
-    + presets.map(([k, l]) => `<button data-preset="${k}" class="${k === active ? 'active' : ''}" onclick="setRangePreset('${prefix}','${k}')">${l}</button>`).join('')
-    + `</div><div class="date-range"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+  const btn = ([k, l]) => `<button data-preset="${k}" class="${k === active ? 'active' : ''}" onclick="setRangePreset('${prefix}','${k}')">${l}</button>`;
+  const last = presets.find(p => p[0] === 'all');
+  return `<div class="seg range-card" id="${prefix}-seg" role="group" aria-label="Date filter">`
+    + presets.filter(p => p[0] !== 'all').map(btn).join('')
+    + `<div class="date-range" title="Pick your own dates"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
     + `<span class="dr-lbl">From</span><input type="date" id="${prefix}-from" aria-label="From date" onchange="setRangeCustom('${prefix}')">`
-    + `<span class="dr-lbl">To</span><input type="date" id="${prefix}-to" aria-label="To date" onchange="setRangeCustom('${prefix}')"></div>`;
+    + `<span class="dr-lbl">To</span><input type="date" id="${prefix}-to" aria-label="To date" onchange="setRangeCustom('${prefix}')"></div>`
+    + (last ? btn(last) : '')
+    + `</div>`;
 }
 
 function applyRangePreset(prefix, preset) {
