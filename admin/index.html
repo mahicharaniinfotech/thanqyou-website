@@ -100,7 +100,7 @@
   .target-pill b { font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; color:#6E440A; }
   .target-pill[hidden], #notif-btn[hidden] { display:none; }
   @media (max-width:1400px) { #notif-btn .btn-text { display:none; } }
-  .goal-strip { display:inline-flex; align-items:stretch; gap:14px; flex:0 1 auto; min-width:0; padding:5px 12px; border:1px solid var(--line); border-radius:12px; background:#FBFAF9; color:inherit; font-family:inherit; text-align:left; cursor:pointer; }
+  .goal-strip { display:inline-flex; flex-direction:column; align-items:stretch; gap:3px; position:relative; min-width:330px; flex:0 1 auto; min-width:0; padding:5px 12px; border:1px solid var(--line); border-radius:12px; background:#FBFAF9; color:inherit; font-family:inherit; text-align:left; cursor:pointer; }
   .goal-strip[hidden], #user-state[hidden] { display:none; }
   .user-filters { display:grid; grid-template-columns:1.2fr 1fr 1.2fr .9fr .9fr 1fr auto; gap:8px; padding:0 20px 14px; }
   @media (max-width:1100px) { .user-filters { grid-template-columns:repeat(3,minmax(0,1fr)); } }
@@ -173,7 +173,9 @@
   @media (max-width:760px) { .au-grid { grid-template-columns:minmax(0,1fr); } }
   .goal-strip:hover { border-color:#C98A2A; }
   .gs-cell { min-width:0; }
-  .gs-cell + .gs-cell { padding-left:14px; border-left:1px solid var(--line); }
+  .gs-cell { display:grid; grid-template-columns:118px 1fr; align-items:center; column-gap:8px; padding-right:14px; }
+  .gs-cell + .gs-cell { padding-top:3px; border-top:1px solid var(--line); }
+  .gs-cell .gs-bar { grid-column:2; }
   .gs-label, .gs-value, .gs-bar { display:block; }
   .gs-label { font-size:9.5px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; color:var(--grey2); white-space:nowrap; }
   .gs-value { font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -181,9 +183,9 @@
   .gs-extra { margin-left:4px; }
   .gs-bar { height:3px; border-radius:3px; background:var(--dark3); overflow:hidden; margin-top:2px; }
   .gs-bar > span { display:block; height:100%; background:#C98A2A; }
-  .gs-more { align-self:center; font-size:11px; color:var(--grey); }
-  @media (max-width:1640px) { .gs-extra { display:none; } }
-  @media (max-width:1400px) { .goal-strip { gap:10px; padding:5px 10px; } .gs-cell + .gs-cell { padding-left:10px; } .gs-more { display:none; } }
+  .gs-more { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-size:11px; color:var(--grey); }
+  @media (max-width:1400px) { .gs-extra { display:none; } }
+  @media (max-width:1400px) { .goal-strip { min-width:250px; padding:5px 10px; } .gs-cell { grid-template-columns:104px 1fr; } .gs-more { display:none; } }
   @media (max-width:1240px) { .goal-strip { display:none; } }
   .goal-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
   .goal-head h3 { font-size:15px; font-weight:800; }
@@ -228,33 +230,28 @@
   .stat-card .stat-change.down { color:#B03A2E; }
 
   /* DASHBOARD */
-  .dash-hero { position:relative; overflow:hidden; display:flex; align-items:flex-start; justify-content:space-between; gap:14px 18px; flex-wrap:wrap; padding:16px 22px; margin-bottom:18px; border-radius:20px; color:#fff;
-    background:radial-gradient(85% 150% at 100% 0%, rgba(25,169,143,0.42), transparent 60%), linear-gradient(135deg, #0A1917 0%, #0A4A42 55%, #0E7C6E 100%);
-    box-shadow:0 20px 44px rgba(15,122,107,0.24); }
-  .dash-hero::after { content:''; position:absolute; right:-70px; top:-70px; width:240px; height:240px; border-radius:50%; border:1px solid rgba(255,255,255,0.12); box-shadow:0 0 0 34px rgba(255,255,255,0.03), 0 0 0 70px rgba(255,255,255,0.02); pointer-events:none; }
-  .dash-hero > * { position:relative; z-index:1; }
-  .dash-hero .dh-eyebrow { font-size:11px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; color:rgba(255,255,255,0.72); }
-  .dash-hero h2 { font-size:24px; font-weight:800; letter-spacing:-0.6px; color:#fff; margin-top:3px; line-height:1.1; }
-  .dash-hero p { font-size:12.5px; color:rgba(255,255,255,0.78); margin-top:3px; }
-  .dash-hero .dash-filter { margin-top:10px; }
-  .dash-hero .last-signup { margin-top:0; }
-  @media (min-width:769px) { .dash-hero .last-signup { position:absolute; top:14px; right:22px; max-width:calc(100% - 340px); } }
   /* Presets on the left, From/To on the right under Last signup */
-  .dash-hero > div:first-child { flex:1 1 100%; min-width:0; }
-  @media (min-width:1100px) { .dash-hero .date-range { position:absolute; right:0; bottom:0; } }
-  @media (max-width:768px) { .dash-hero { padding:16px 18px; border-radius:16px; } .dash-hero h2 { font-size:21px; } }
-  /* Latest signup, in the dashboard banner */
-  .last-signup { display:inline-flex; align-items:center; gap:10px; margin-top:14px; padding:7px 14px 7px 7px; max-width:100%;
-    border-radius:999px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.18); font-size:12.5px; color:#fff; }
+  /* Latest signup: a news-style ticker under the date filter */
+  .dash-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .dash-range-note { font-size:12.5px; color:var(--grey); }
+  .signup-ticker { display:flex; align-items:center; gap:0; margin-bottom:18px; background:var(--dark2); border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:var(--shadow-sm); }
+  .signup-ticker:has(.last-signup:empty) { display:none; }
+  .st-badge { flex:none; display:inline-flex; align-items:center; gap:7px; align-self:stretch; padding:0 14px; background:#0A4A42; color:#fff; font-size:10.5px; font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+  .st-badge .live-dot { background:#7FE3C9; }
+  .st-track { position:relative; flex:1; min-width:0; height:46px; overflow:hidden; }
+  .last-signup { position:absolute; top:50%; left:100%; display:inline-flex; align-items:center; gap:10px; white-space:nowrap; font-size:13px; color:var(--white);
+    animation:stTick 22s linear infinite; }
+  .signup-ticker:hover .last-signup { animation-play-state:paused; }
   .last-signup:empty { display:none; }
   .last-signup .av { width:30px; height:30px; font-size:11px; flex:none; }
-  .last-signup .ls-text { min-width:0; line-height:1.3; }
-  .last-signup .ls-k { font-size:10.5px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:rgba(255,255,255,0.7); }
-  .last-signup .ls-name { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .last-signup .ls-time { color:rgba(255,255,255,0.8); white-space:nowrap; }
-  .last-signup .ls-tag { font-size:10px; font-weight:700; padding:1px 7px; border-radius:999px; background:rgba(255,255,255,0.2); margin-left:4px; }
-  .last-signup.fresh { animation:lsPulse 1.6s ease-out 3; background:rgba(255,255,255,0.22); }
-  @keyframes lsPulse { 0% { box-shadow:0 0 0 0 rgba(255,255,255,0.45); } 100% { box-shadow:0 0 0 14px rgba(255,255,255,0); } }
+  .last-signup .ls-text { display:inline-flex; align-items:center; gap:10px; }
+  .last-signup .ls-k { display:none; }
+  .last-signup .ls-name { font-weight:700; }
+  .last-signup .ls-time { color:var(--grey); }
+  .last-signup .ls-tag { font-size:10px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--dark3); color:var(--grey2); margin-left:6px; }
+  .last-signup.fresh .ls-name { color:var(--green); }
+  @keyframes stTick { from { left:100%; transform:translate(0, -50%); } to { left:0; transform:translate(-100%, -50%); } }
+  @media (prefers-reduced-motion: reduce) { .last-signup { animation:none; left:14px; transform:translateY(-50%); } }
   .dash-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
   .dash-head h2 { font-size:22px; font-weight:800; letter-spacing:-0.5px; }
   .dash-head p { font-size:13px; color:var(--grey); margin-top:3px; }
@@ -1026,14 +1023,13 @@
 
       <!-- DASHBOARD -->
       <div class="page active" id="page-dashboard">
-        <div class="dash-hero">
-          <div>
-            <div class="dh-eyebrow" id="dash-greet">Welcome back</div>
-            <h2>ThanQ You AT A Glance</h2>
-            <p id="dash-range-label">All time</p>
-            <div class="dash-filter" data-range="dash" data-default="all"></div>
-          </div>
-          <div class="last-signup" id="last-signup" aria-live="polite"></div>
+        <div class="dash-toolbar">
+          <div class="dash-filter" data-range="dash" data-default="all"></div>
+          <span class="dash-range-note" id="dash-range-label">All time</span>
+        </div>
+        <div class="signup-ticker" title="Hover to pause">
+          <span class="st-badge"><span class="live-dot"></span>Last signup</span>
+          <div class="st-track"><div class="last-signup" id="last-signup" aria-live="polite"></div></div>
         </div>
 
         <div class="stats-grid" id="dash-stats">
@@ -2679,6 +2675,7 @@ function showPage(name, el) {
   document.getElementById('page-'+name).classList.add('active');
   el.classList.add('active');
   document.getElementById('page-title').textContent = pageTitles[name];
+  setDashGreeting();
   const goalHome = name === 'dashboard' || name === 'biz';
   document.getElementById('target-pill').hidden = !goalHome;
   document.getElementById('goal-strip').hidden = !goalHome;
@@ -2723,9 +2720,11 @@ function paintNavSections() {
 }
 paintNavSections();
 
+// On the Dashboard the top title greets the team by time of day (IST).
 function setDashGreeting() {
-  const h = new Date().getHours(), el = document.getElementById('dash-greet');
-  if (el) el.textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  if (!document.getElementById('page-dashboard').classList.contains('active')) return;
+  const h = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' })) % 24;
+  document.getElementById('page-title').textContent = `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, ThanQYou Team`;
 }
 setDashGreeting();
 
@@ -4225,6 +4224,7 @@ function tickClock() {
 }
 tickClock();
 setInterval(tickClock, 1000);
+setInterval(setDashGreeting, 60000);
 
 async function loadDashboard() {
   await loadBusinessUids();
