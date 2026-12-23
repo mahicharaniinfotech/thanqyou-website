@@ -111,6 +111,15 @@
   .per-page select { background:var(--dark3); border:1px solid var(--dark4); border-radius:8px; padding:5px 8px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:12px; outline:none; cursor:pointer; }
   @media (min-width:761px) { .gone-table th, .gone-table td { padding-left:10px !important; padding-right:10px !important; } }
   /* User Insights */
+  .users-tabs .ins-tab { color:var(--purple); }
+  .users-tabs .ins-tab:hover { background:rgba(122,75,199,.10); color:var(--purple); }
+  .users-tabs .ins-tab.active { background:var(--purple); color:#fff; }
+  .ins-new { font-size:10.5px; font-weight:700; margin-left:6px; padding:2px 7px; border-radius:20px; background:rgba(122,75,199,.14); color:var(--purple); }
+  .ins-tab.active .ins-new { background:rgba(255,255,255,.22); color:#fff; }
+  .ins-zone { border-top:3px solid var(--purple); padding-top:14px; }
+  .ins-zone .ins-pick input:focus { outline:none; border-color:var(--purple); box-shadow:0 0 0 3px rgba(122,75,199,.15); }
+  .ins-zone .left-tab.active { border-color:var(--purple); box-shadow:0 0 0 1px var(--purple) inset; color:var(--purple); }
+  .ins-zone .ins-tl li::before { background:var(--purple); }
   .ins-pick { position:relative; max-width:520px; }
   .ins-pick input { width:100%; box-sizing:border-box; background:var(--dark2); border:1px solid var(--dark4); border-radius:10px; padding:11px 14px; color:var(--white); font-size:14px; }
   .ins-results { position:absolute; left:0; right:0; top:100%; margin-top:4px; background:var(--dark2); border:1px solid var(--dark4); border-radius:10px; z-index:30; max-height:360px; overflow:auto; box-shadow:0 8px 24px rgba(0,0,0,.12); }
@@ -855,10 +864,6 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       Users
     </div>
-    <div class="nav-item" onclick="showPage('insights',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 8-5.6"/><path d="M15 21l2-4 2 2 3-5"/></svg>
-      User Insights
-    </div>
     <div class="nav-item" onclick="showPage('activity',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       Watch hours
@@ -942,10 +947,6 @@
     <div class="nav-item" onclick="showPage('users',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       Users
-    </div>
-    <div class="nav-item" onclick="showPage('insights',this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 8-5.6"/><path d="M15 21l2-4 2 2 3-5"/></svg>
-      User Insights
     </div>
     <div class="nav-item" onclick="showPage('activity',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1483,6 +1484,11 @@
 
       <!-- USERS -->
       <div class="page" id="page-users">
+        <div class="seg metrics-tabs users-tabs" id="users-tabs" role="tablist" aria-label="Users view">
+          <button class="active" data-tab="list" onclick="setUsersTab('list')">All users</button>
+          <button class="ins-tab" data-tab="insights" onclick="setUsersTab('insights')">User insights <span class="ins-new">One person, everything</span></button>
+        </div>
+        <div id="us-list">
         <div class="dash-head page-head">
           <div><h2>Signups</h2><p id="users-range-label">Today</p></div>
           <div class="dash-filter" data-range="users" data-default="today"></div>
@@ -1525,6 +1531,30 @@
           <table><thead><tr><th>User</th><th>Email / Mobile</th><th>State / City</th><th>Device</th><th class="gender-only">Gender</th><th>Balance</th><th>KYC</th><th>Joined</th><th>Actions</th></tr></thead>
           <tbody id="users-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
           <div class="pagination"><span id="users-count">Loading...</span><div class="pag-btns"><label class="per-page">Show <select id="users-per-page" onchange="setUsersPerPage(this.value)"><option value="20">20</option><option value="40">40</option><option value="60">60</option><option value="80">80</option><option value="100">100</option><option value="all">All</option></select> per page</label><button class="pag-btn" onclick="usersPage(-1)">← Prev</button><button class="pag-btn active" id="users-page-num">1</button><button class="pag-btn" onclick="usersPage(1)">Next →</button></div></div>
+        </div>
+      </div>
+        <div id="us-insights" class="ins-zone" hidden>
+        <div class="ins-pick">
+          <input id="ins-search" placeholder="Search a user by name, mobile, @handle or ThanqYou ID..." autocomplete="off" oninput="insSearch()" onfocus="insSearch()">
+          <div class="ins-results" id="ins-results" hidden></div>
+        </div>
+        <div id="ins-empty" class="empty-state" style="margin-top:30px"><p>Pick a user to see everything about them: how they joined, time in the app, what they post and how it does, their earnings, and how it all changes over time. You can also press <b>Insights</b> next to anyone on the Users page.</p></div>
+        <div id="ins-main" hidden>
+          <div class="ins-head" id="ins-head"></div>
+          <div class="dash-head page-head" style="margin-bottom:10px">
+            <div><p id="ins-range-label"></p></div>
+            <div class="dash-filter" data-range="ins" data-default="30d" data-presets="ins"></div>
+          </div>
+          <div class="left-tabs" id="ins-tabs">
+            <button class="left-tab active" data-t="overview" onclick="setInsTab('overview')">Overview</button>
+            <button class="left-tab" data-t="activity" onclick="setInsTab('activity')">Time &amp; activity</button>
+            <button class="left-tab" data-t="content" onclick="setInsTab('content')">Content</button>
+            <button class="left-tab" data-t="earnings" onclick="setInsTab('earnings')">Earnings</button>
+            <button class="left-tab" data-t="social" onclick="setInsTab('social')">Followers &amp; reach</button>
+            <button class="left-tab" data-t="account" onclick="setInsTab('account')">Account details</button>
+          </div>
+          <div id="ins-body"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
         </div>
       </div>
 
@@ -1972,30 +2002,6 @@
           <div class="table-header"><h3>Payout history</h3></div>
           <table><thead><tr><th>Paid on</th><th>User</th><th>Earnings of</th><th>Amount</th><th>How</th><th>Bank</th><th>UTR / reference</th></tr></thead>
           <tbody id="py-history-body"></tbody></table>
-        </div>
-      </div>
-      <!-- USER INSIGHTS: one user's whole story -->
-      <div class="page" id="page-insights">
-        <div class="ins-pick">
-          <input id="ins-search" placeholder="Search a user by name, mobile, @handle or ThanqYou ID..." autocomplete="off" oninput="insSearch()" onfocus="insSearch()">
-          <div class="ins-results" id="ins-results" hidden></div>
-        </div>
-        <div id="ins-empty" class="empty-state" style="margin-top:30px"><p>Pick a user to see everything about them: how they joined, time in the app, what they post and how it does, their earnings, and how it all changes over time. You can also press <b>Insights</b> next to anyone on the Users page.</p></div>
-        <div id="ins-main" hidden>
-          <div class="ins-head" id="ins-head"></div>
-          <div class="dash-head page-head" style="margin-bottom:10px">
-            <div><p id="ins-range-label"></p></div>
-            <div class="dash-filter" data-range="ins" data-default="30d" data-presets="ins"></div>
-          </div>
-          <div class="left-tabs" id="ins-tabs">
-            <button class="left-tab active" data-t="overview" onclick="setInsTab('overview')">Overview</button>
-            <button class="left-tab" data-t="activity" onclick="setInsTab('activity')">Time &amp; activity</button>
-            <button class="left-tab" data-t="content" onclick="setInsTab('content')">Content</button>
-            <button class="left-tab" data-t="earnings" onclick="setInsTab('earnings')">Earnings</button>
-            <button class="left-tab" data-t="social" onclick="setInsTab('social')">Followers &amp; reach</button>
-            <button class="left-tab" data-t="account" onclick="setInsTab('account')">Account details</button>
-          </div>
-          <div id="ins-body"><div class="loading"><div class="spinner"></div></div></div>
         </div>
       </div>
       <!-- BANK DETAILS: everyone with verified KYC who saved a bank account -->
@@ -2677,7 +2683,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
   dashboard:'Dashboard', metrics:'Metrics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Count', users:'Users', activity:'Watch hours', content:'Content', comments:'Comments', reports:'Reports', subscriptions:'Subscriptions', kyc:'KYC Verification', namecorr:'Name corrections',
-  devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', insights:'User Insights', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
+  devreset:'Device resets', wallet:'Wallet & Finance', referrals:'Referrals', payouts:'Creator Payouts', bankdetails:'Bank Details', bank:'Bank', analytics:'Analytics', notifications:'Notifications', settings:'Settings'
 };
 
 function showPage(name, el) {
@@ -2696,7 +2702,7 @@ function showPage(name, el) {
   window.scrollTo(0, 0);
   const loaders = {
     dashboard: loadDashboard, metrics: loadMetrics, chats: loadChats, biz: loadBizOverview, businesses: loadBusinessList, kyb: loadKyb, bsubs: loadBizSubs, promos: loadPromos, installs: loadInstalls, users: loadUsers, activity: loadActivity, content: loadContent, comments: loadComments, reports: loadReports, subscriptions: loadSubscriptions,
-    kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, insights: loadInsights, bankdetails: loadBankDetails, bank: loadBank,
+    kyc: loadKYC, namecorr: loadNameCorrections, devreset: loadDeviceResets, wallet: loadWallet, referrals: loadReferrals, payouts: loadPayouts, bankdetails: loadBankDetails, bank: loadBank,
     analytics: loadAnalytics, notifications: loadNotifications, settings: loadSettings
   };
   if (loaders[name]) loaders[name]();
@@ -2759,7 +2765,7 @@ function refreshCurrentPage() {
   const active = document.querySelector('.nav-item.active');
   const page = active?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
   if (page) {
-    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,insights:loadInsights,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
+    const loaders = {dashboard:loadDashboard,metrics:loadMetrics,biz:loadBizOverview,businesses:loadBusinessList,kyb:loadKyb,bsubs:loadBizSubs,promos:loadPromos,installs:loadInstalls,users:loadUsers,activity:loadActivity,content:loadContent,reports:loadReports,subscriptions:loadSubscriptions,kyc:loadKYC,namecorr:loadNameCorrections,devreset:loadDeviceResets,wallet:loadWallet,referrals:loadReferrals,payouts:loadPayouts,bankdetails:loadBankDetails,analytics:loadAnalytics,notifications:loadNotifications,settings:loadSettings};
     if (loaders[page]) loaders[page]();
   }
 }
@@ -7770,13 +7776,23 @@ document.addEventListener('click', e => {
   if (e.target.closest && e.target.closest('.ins-pick')) return;
   const b = document.getElementById('ins-results'); if (b) b.hidden = true;
 });
+// Users page has two tabs: the list, and User insights (one person).
+let usersTab = 'list';
+function setUsersTab(t) {
+  usersTab = t;
+  document.querySelectorAll('#users-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.getElementById('us-list').hidden = t !== 'list';
+  document.getElementById('us-insights').hidden = t !== 'insights';
+  if (t === 'insights') loadInsights();
+}
 function openInsights(uid) {
   insUid = uid; insData = null;
   document.getElementById('ins-results').hidden = true;
   document.getElementById('ins-search').value = '';
   closeModal('user-modal');
   setInsTab('overview', true);
-  goPage('insights');
+  if (!document.getElementById('page-users').classList.contains('active')) goPage('users');
+  setUsersTab('insights');
 }
 function setInsTab(t, quiet) {
   insTab = t;
