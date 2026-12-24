@@ -275,6 +275,8 @@
     .range-card .date-range .dr-lbl { display:none; }
   }
   .watch-filter { margin-top:10px; }
+  .left-range-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .left-range-row b { font-size:15px; }
   .signup-ticker { display:flex; align-items:center; margin:-6px 0 8px; overflow:hidden; }
   .signup-ticker:has(.last-signup:empty) { display:none; }
   .st-track { position:relative; flex:1; min-width:0; height:36px; overflow:hidden; }
@@ -1509,6 +1511,7 @@
           </div>
         </div>
         <div id="ac-left" hidden>
+        <div class="left-range-row"><div><b id="left-range-label">All time</b><div class="cell-sub" id="left-range-sum"></div></div><div class="dash-filter" data-range="left" data-default="all"></div></div>
         <div class="left-tabs" id="left-tabs">
           <button class="left-tab active" data-t="uninstalled" onclick="setLeftTab('uninstalled')">Uninstalled (<span id="left-n-uninstalled">—</span>)</button>
           <button class="left-tab" data-t="deleted" onclick="setLeftTab('deleted')">Deleted account (<span id="left-n-deleted">—</span>)</button>
@@ -1526,7 +1529,6 @@
             <select id="left-gender" onchange="filterLeft()"><option value="">Any gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unspecified">Not specified</option></select>
             <select id="left-state" onchange="document.getElementById('left-city').value='';filterLeft()"><option value="">All states</option></select>
             <select id="left-city" onchange="filterLeft()"><option value="">All cities</option></select>
-            <select id="left-when" onchange="filterLeft()"><option value="">Left any time</option><option value="7">Left in last 7 days</option><option value="30">Left in last 30 days</option><option value="90">Left in last 90 days</option></select>
             <button class="btn btn-ghost" onclick="clearLeft()">Clear</button>
           </div>
           <div class="left-note" id="left-note"></div>
@@ -2814,7 +2816,7 @@ function setAppTab(t) {
   appTab = t;
   document.querySelectorAll('#app-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
   ['installs', 'phones', 'left'].forEach(k => { document.getElementById('ac-' + k).hidden = k !== t; });
-  document.getElementById('apps-filter').style.visibility = t === 'installs' ? '' : 'hidden';
+  document.getElementById('apps-filter').style.display = t === 'installs' ? '' : 'none';
   document.getElementById('apps-range-label').hidden = t !== 'installs';
 }
 async function loadPhonesNow() {
@@ -4417,7 +4419,7 @@ function isPendingKYC(k) { return k.status === 'pending' || k.status === 'pendin
 const RANGE_PRESETS = [['today','Today'],['yesterday','Yesterday'],['7d','7 days'],['month','This month'],['all','All time']];
 // The dashboard's Signups & posts chart has its own range (a trend needs several days)
 const PRESET_SETS = { ins: [['7d','7 days'],['30d','30 days'],['month','This month'],['lastmonth','Last month'],['90d','90 days'],['all','Since joining']], trend: [['7d','7 days'],['14d','14 days'],['30d','30 days'],['90d','90 days'],['month','This month']] };
-const RANGE_RENDER = { trend: () => renderTrendChartRange(), watch: () => renderWatchCard(), dash: () => renderDashStats(), chats: () => renderChats(), bank: () => renderBank(), users: () => filterUsers(), content: () => renderContentRange(), metrics: () => loadMetrics(), biz: () => loadBizOverview(), bizlist: () => loadBusinessList(), promo: () => loadPromos(), apps: () => loadInstalls(), analytics: () => loadAnalytics(), act: () => { loadActivityWatch(); filterActivity(); }, ins: () => renderInsights() };
+const RANGE_RENDER = { trend: () => renderTrendChartRange(), watch: () => renderWatchCard(), dash: () => renderDashStats(), chats: () => renderChats(), bank: () => renderBank(), users: () => filterUsers(), content: () => renderContentRange(), metrics: () => loadMetrics(), biz: () => loadBizOverview(), bizlist: () => loadBusinessList(), promo: () => loadPromos(), apps: () => loadInstalls(), analytics: () => loadAnalytics(), act: () => { loadActivityWatch(); filterActivity(); }, ins: () => renderInsights(), left: () => { updateLeftCounts(); filterLeft(); } };
 
 // Every date filter is ONE card: the quick presets, then custom From-To dates,
 // then "All time" (or "Since joining") last. Sets without an all-time option
@@ -5257,9 +5259,21 @@ async function loadLeftApp() {
     query('users', `${cols}&is_deleted=eq.true&purged_at=is.null&order=deleted_at.desc,firebase_uid`)
   ]);
   leftRows = { uninstalled: (gone || []).filter(u => rowMatchesMode(u) && isUninstalled(u)), deleted: (del || []).filter(rowMatchesMode) };
-  for (const t in leftRows) document.getElementById('left-n-' + t).textContent = fmtNum(leftRows[t].length);
-  document.getElementById('ac-n-left').textContent = fmtNum(leftRows.uninstalled.length + leftRows.deleted.length);
+  updateLeftCounts();
   setLeftTab(leftTab);
+}
+// Date card on "Left the app": counts and lists follow the day each person left
+function leftRanged(t) {
+  const { from, to } = getRange('left');
+  return (!from && !to) ? leftRows[t] : leftRows[t].filter(u => inDayRange(leftOn(u), from, to));
+}
+function updateLeftCounts() {
+  const { from, to } = getRange('left'), un = leftRanged('uninstalled').length, dl = leftRanged('deleted').length;
+  document.getElementById('left-n-uninstalled').textContent = fmtNum(un);
+  document.getElementById('left-n-deleted').textContent = fmtNum(dl);
+  document.getElementById('ac-n-left').textContent = fmtNum(un + dl);
+  document.getElementById('left-range-label').textContent = rangeLabel(from, to);
+  document.getElementById('left-range-sum').textContent = `${fmtNum(un)} uninstalled · ${fmtNum(dl)} deleted their account`;
 }
 function setLeftTab(t) {
   leftTab = t;
@@ -5274,7 +5288,7 @@ function setLeftTab(t) {
   clearLeft();
 }
 function clearLeft() {
-  ['left-q', 'left-gender', 'left-state', 'left-city', 'left-when'].forEach(id => { document.getElementById(id).value = ''; });
+  ['left-q', 'left-gender', 'left-state', 'left-city'].forEach(id => { document.getElementById(id).value = ''; });
   filterLeft();
 }
 function filterLeft() { leftPage = 0; fillLeftPlaces(); renderLeft(); }
@@ -5285,20 +5299,19 @@ function fillLeftPlaces() {
     el.innerHTML = `<option value="">${all}</option>` + [...m].sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([k, [v, n]]) => `<option value="${escHtml(k)}">${escHtml(v)} (${n})</option>`).join('');
     el.value = m.has(cur) ? cur : '';
   };
-  const rows = leftRows[leftTab];
+  const rows = leftRanged(leftTab);
   fill('left-state', 'All states', rows, u => u.state);
   const st = document.getElementById('left-state').value;
   fill('left-city', 'All cities', st ? rows.filter(u => stateOf(u).toLowerCase() === st) : rows, u => u.city);
 }
 function leftFiltered() {
   const v = id => document.getElementById(id).value;
-  const q = plainLower(v('left-q')).trim(), digits = q.replace(/\D/g, ''), g = v('left-gender'), st = v('left-state'), c = v('left-city'), days = +v('left-when');
-  return leftRows[leftTab].filter(u =>
+  const q = plainLower(v('left-q')).trim(), digits = q.replace(/\D/g, ''), g = v('left-gender'), st = v('left-state'), c = v('left-city');
+  return leftRanged(leftTab).filter(u =>
     (!q || plainLower(u.display_name).includes(q) || plainLower(u.email).includes(q) || (digits.length >= 3 && String(u.phone || '').replace(/\D/g, '').includes(digits)))
     && (!g || genderOf(u) === g)
     && (!st || stateOf(u).toLowerCase() === st)
-    && (!c || cityKey(u) === c)
-    && (!days || Date.now() - new Date(leftOn(u)).getTime() <= days * 864e5));
+    && (!c || cityKey(u) === c));
 }
 function renderLeft() {
   const rows = leftFiltered(), size = +document.getElementById('left-size').value || rows.length || 1;
