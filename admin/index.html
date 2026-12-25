@@ -263,7 +263,9 @@
   @media (max-width:900px) {
     .range-card .date-range { order:10; flex-basis:100%; border-top:1px solid var(--line); margin-top:3px; padding:6px 4px 3px; }
   }
-  #watch-card { container-type:inline-size; }
+  #watch-card, #pay-card { container-type:inline-size; }
+  .pay-filter { margin:12px 0 4px; position:relative; z-index:1; }
+  @container (max-width:420px) { .seg.range-card button { padding:6px 3px; font-size:12px; } .range-card .date-range .dr-lbl { display:none; } }
   @container (max-width:759px) {
     .range-card { width:100%; }
     .seg.range-card button { flex:1 1 auto; text-align:center; }
@@ -339,6 +341,9 @@
   .ad-split .as-row span { color:var(--grey2); display:inline-flex; align-items:center; gap:6px; }
   .ad-split .as-row i { width:8px; height:8px; border-radius:2px; display:inline-block; }
   .ad-split .as-bar { display:flex; height:6px; border-radius:4px; overflow:hidden; background:var(--dark3); }
+  .ad-split .as-sub { padding-left:16px; font-size:12px; }
+  .ad-split .as-sub b { font-weight:600; }
+  .ad-split .as-h { margin-top:6px; padding-top:7px; border-top:1px solid var(--line); font-size:10.5px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:var(--grey2); }
   .kpi-foot { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:22px; }
   .chip { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:20px; font-size:11.5px; font-weight:700; white-space:nowrap; }
   .chip.up { background:#E8F5EE; color:#1E7A44; }
@@ -1934,12 +1939,13 @@
           <div class="dash-filter" data-range="bank" data-default="all"></div>
         </div>
         <div class="stats-grid" id="bank-stats">
-          <div class="stat-card" title="Money credited to users' wallets (bonuses, revenue share, rewards)">
+          <div class="stat-card" id="pay-card" title="Money credited to users' wallets (bonuses, revenue share, rewards)">
             <div class="kpi-top">
               <div><div class="stat-label">Payouts to users</div><div class="stat-value" id="s-earn">—</div></div>
               <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></svg></div>
             </div>
             <div class="kpi-foot"><span id="s-earn-d"></span><span class="stat-change" id="s-earn-c">Loading...</span></div>
+            <div class="dash-filter pay-filter" data-range="paycard" data-default="today"></div>
             <div class="pay-why" id="s-earn-why"></div>
             <svg class="spark" id="spark-earn" preserveAspectRatio="none"></svg>
           </div>
@@ -4249,6 +4255,8 @@ function payoutKind(t) {
   if (src === 'viewer_hourly') return 'Viewer hourly pay';
   if (src === 'viewer_month_bonus') return 'Viewer monthly bonus';
   if (src.startsWith('early_bonus_signup') || t.type === 'welcome') return 'Signup bonus';
+  if (src === 'reel_view_bonus') return 'Views bonus';
+  if (src === 'reel_like_bonus') return 'Likes bonus';
   if (src.startsWith('reel_')) return 'Reel bonus';
   if (src.startsWith('referral') || t.type === 'referral') return 'Referral bonus';
   if (src === 'kyc_bonus') return 'KYC';
@@ -4428,7 +4436,7 @@ function isPendingKYC(k) { return k.status === 'pending' || k.status === 'pendin
 const RANGE_PRESETS = [['today','Today'],['yesterday','Yesterday'],['7d','7 days'],['month','This month'],['all','All time']];
 // The dashboard's Signups & posts chart has its own range (a trend needs several days)
 const PRESET_SETS = { ins: [['7d','7 days'],['30d','30 days'],['month','This month'],['lastmonth','Last month'],['90d','90 days'],['all','Since joining']], trend: [['7d','7 days'],['14d','14 days'],['30d','30 days'],['90d','90 days'],['month','This month']] };
-const RANGE_RENDER = { trend: () => renderTrendChartRange(), watch: () => renderWatchCard(), dash: () => renderDashStats(), chats: () => renderChats(), bank: () => renderBank(), users: () => filterUsers(), content: () => renderContentRange(), metrics: () => loadMetrics(), biz: () => loadBizOverview(), bizlist: () => loadBusinessList(), promo: () => loadPromos(), apps: () => loadInstalls(), analytics: () => loadAnalytics(), act: () => { loadActivityWatch(); filterActivity(); }, ins: () => renderInsights(), left: () => { updateLeftCounts(); filterLeft(); } };
+const RANGE_RENDER = { trend: () => renderTrendChartRange(), watch: () => renderWatchCard(), dash: () => renderDashStats(), chats: () => renderChats(), bank: () => renderBank(), users: () => filterUsers(), content: () => renderContentRange(), metrics: () => loadMetrics(), biz: () => loadBizOverview(), bizlist: () => loadBusinessList(), promo: () => loadPromos(), apps: () => loadInstalls(), analytics: () => loadAnalytics(), act: () => { loadActivityWatch(); filterActivity(); }, ins: () => renderInsights(), left: () => { updateLeftCounts(); filterLeft(); }, paycard: () => renderPayCard() };
 
 // Every date filter is ONE card: the quick presets, then custom From-To dates,
 // then "All time" (or "Since joining") last. Sets without an all-time option
@@ -4690,17 +4698,38 @@ function renderBank() {
   const { from, to } = getRange('bank');
   const filtered = !!(from || to);
   const today = localDay(new Date());
-  const inRange = (ts, f, t) => { const day = localDay(ts); return !!day && (!f || day >= f) && (!t || day <= t); };
-  const sumRupees = list => list.reduce((s, t) => s + parseFloat(t.rupees || 0), 0);
   const label = rangeLabel(from, to);
   $('bank-range-label').textContent = filtered ? `Showing ${label}` : 'All time · everything since launch';
+  const txns = d.allTxns.filter(t => inDayRange(t.created_at, from, to));
+  let days;
+  if (from && to && from !== to) days = dayList(from, to);
+  else if (from && !to) days = dayList(from, today);
+  else { const end = to || today; days = dayList(addDays(end, -13), end); }
+  renderPayCard();
 
-  const txns = d.allTxns.filter(t => inRange(t.created_at, from, to));
+  renderMoneyCards(d, from, to, days);
+  $('earn-sub').textContent = `${label} · revenue share is on the AdMob card`;
+  // Revenue share is the users' 40% of AdMob, shown on the AdMob card instead
+  const noRs = t => t.type !== 'Revenue share';
+  renderEarningsChart(txns.filter(noRs), d.allTxns.filter(noRs));
+}
+
+// "Payouts to users" card: total, list of what was paid and sparkline for its own date card
+function renderPayCard() {
+  const d = window._bankData;
+  if (!d) return;
+  const $ = id => document.getElementById(id);
+  const { from, to } = getRange('paycard');
+  const filtered = !!(from || to);
+  const today = localDay(new Date());
+  const sumRupees = list => list.reduce((s, t) => s + parseFloat(t.rupees || 0), 0);
+  const label = rangeLabel(from, to);
+  const txns = d.allTxns.filter(t => inDayRange(t.created_at, from, to));
   const earn = sumRupees(txns);
   $('s-earn').textContent = fmtINR(earn);
   if (from && to) {
     const len = dayList(from, to).length, pFrom = addDays(from, -len), pTo = addDays(from, -1);
-    $('s-earn-d').innerHTML = deltaChip(earn, sumRupees(d.allTxns.filter(t => inRange(t.created_at, pFrom, pTo))));
+    $('s-earn-d').innerHTML = deltaChip(earn, sumRupees(d.allTxns.filter(t => inDayRange(t.created_at, pFrom, pTo))));
     $('s-earn-c').textContent = 'vs previous period';
   } else if (filtered) {
     $('s-earn-d').innerHTML = '';
@@ -4708,13 +4737,11 @@ function renderBank() {
   } else {
     const eToday = sumRupees(d.allTxns.filter(t => localDay(t.created_at) === today));
     $('s-earn-d').innerHTML = `<span class="chip ${eToday ? 'up' : 'flat'}">+${fmtINR(eToday)} today</span>`;
-    $('s-earn-c').textContent = '';
+    $('s-earn-c').textContent = 'All time';
   }
-
-  // Why the money was paid: today (All time) or the chosen period, by reason
-  const whyList = filtered ? txns : d.allTxns.filter(t => localDay(t.created_at) === today);
+  // What the money was paid for in the chosen range
   const groups = {};
-  whyList.forEach(t => {
+  txns.forEach(t => {
     const g = groups[t.type] ||= { amount: 0, count: 0, uids: new Set() };
     g.amount += parseFloat(t.rupees || 0); g.count++; g.uids.add(t.firebase_uid);
   });
@@ -4723,12 +4750,11 @@ function renderBank() {
     const who = [...g.uids].map(nameOf);
     const shown = who.slice(0, 3).map(escHtml).join(', ') + (who.length > 3 ? ` +${who.length - 3} more` : '');
     return `<div><div class="pw-row"><span>${escHtml(kind)}</span><span>${fmtINR(g.amount)}</span></div>`
-      + `<div class="pw-who" title="${escHtml(who.join(', '))}">${g.count} payment${g.count === 1 ? '' : 's'} · ${who.length} user${who.length === 1 ? '' : 's'}: ${shown}</div></div>`;
+      + `<div class="pw-who" title="${escHtml(who.join(', '))}">${fmtNum(g.count)} payment${g.count === 1 ? '' : 's'} · ${fmtNum(who.length)} user${who.length === 1 ? '' : 's'}: ${shown}</div></div>`;
   }).join('');
-  $('s-earn-why').innerHTML = whyList.length
-    ? `<div class="pw-h">${filtered ? 'Paid for · ' + escHtml(label) : 'Paid today for'}</div>` + rowsHtml
-    : (filtered ? '' : '<div class="pw-h">Nothing paid today</div>');
-
+  $('s-earn-why').innerHTML = txns.length
+    ? `<div class="pw-h">Paid for · ${escHtml(label)}</div>` + rowsHtml
+    : `<div class="pw-h">Nothing paid · ${escHtml(label)}</div>`;
   let days;
   if (from && to && from !== to) days = dayList(from, to);
   else if (from && !to) days = dayList(from, today);
@@ -4736,12 +4762,6 @@ function renderBank() {
   const byDay = {};
   d.allTxns.forEach(t => { const k = localDay(t.created_at); byDay[k] = (byDay[k] || 0) + parseFloat(t.rupees || 0); });
   drawSpark('spark-earn', days.map(k => byDay[k] || 0), DASH_SERIES[3]);
-
-  renderMoneyCards(d, from, to, days);
-  $('earn-sub').textContent = `${label} · revenue share is on the AdMob card`;
-  // Revenue share is the users' 40% of AdMob, shown on the AdMob card instead
-  const noRs = t => t.type !== 'Revenue share';
-  renderEarningsChart(txns.filter(noRs), d.allTxns.filter(noRs));
 }
 
 // AdMob earnings and break-even for the selected range. AdMob comes as
@@ -4755,6 +4775,7 @@ function renderMoneyCards(d, from, to, days) {
     $('s-admob').textContent = $('s-be').textContent = '—';
     $('s-be-pct').textContent = '';
     $('s-admob-c').textContent = 'AdMob data unavailable';
+    $('s-admob-split').innerHTML = '';
     $('s-admob-d').innerHTML = '';
     $('s-admob-usd').textContent = '';
     return;
@@ -4769,12 +4790,22 @@ function renderMoneyCards(d, from, to, days) {
   const lastDay = ad.length ? ad[ad.length - 1].day : '';
 
   $('s-admob').textContent = fmtINR(admob);
-  // Ad revenue split: 40% goes to users (creators' share), 60% stays with the platform.
-  // Platform = AdMob - users' share, so the two always add up to the AdMob figure.
-  const usersShare = Math.round(admob * 0.40 * 100) / 100, platformShare = Math.round((admob - usersShare) * 100) / 100;
-  $('s-admob-split').innerHTML = `<div class="as-bar"><span style="width:40%;background:#16A085"></span><span style="width:60%;background:#6E3FA3"></span></div>`
+  // Ad revenue split (Terms): 40% to users - 25% to the creator of the first of the two
+  // reels before the ad, 15% to the second - and 60% kept by the platform. Each part is
+  // worked out from the one above it, so the parts always add up to the AdMob figure.
+  const r2 = v => Math.round(v * 100) / 100;
+  const usersShare = r2(admob * 0.40), platformShare = r2(admob - usersShare);
+  const firstShare = r2(admob * 0.25), secondShare = r2(usersShare - firstShare);
+  const kindPaid = k => sumRupees(d.allTxns.filter(x => x.type === k && inRange(localDay(x.created_at), from, to)));
+  const likesPaid = kindPaid('Likes bonus'), viewsPaid = kindPaid('Views bonus');
+  $('s-admob-split').innerHTML = `<div class="as-bar"><span style="width:25%;background:#16A085"></span><span style="width:15%;background:#7FC9BC"></span><span style="width:60%;background:#6E3FA3"></span></div>`
     + `<div class="as-row"><span><i style="background:#16A085"></i>Paid to users · 40%</span><b>${fmtINR(usersShare)}</b></div>`
-    + `<div class="as-row"><span><i style="background:#6E3FA3"></i>Kept by platform · 60%</span><b>${fmtINR(platformShare)}</b></div>`;
+    + `<div class="as-row as-sub"><span><i style="background:#16A085"></i>1st reel creator · 25%</span><b>${fmtINR(firstShare)}</b></div>`
+    + `<div class="as-row as-sub"><span><i style="background:#7FC9BC"></i>2nd reel creator · 15%</span><b>${fmtINR(secondShare)}</b></div>`
+    + `<div class="as-row"><span><i style="background:#6E3FA3"></i>Kept by platform · 60%</span><b>${fmtINR(platformShare)}</b></div>`
+    + `<div class="as-h">Also paid to users</div>`
+    + `<div class="as-row as-sub"><span>For likes</span><b>${fmtINR(likesPaid)}</b></div>`
+    + `<div class="as-row as-sub"><span>For views</span><b>${fmtINR(viewsPaid)}</b></div>`;
   $('s-admob-usd').textContent = `$${adUsd(from, to).toFixed(2)} USD`;
   $('s-be').textContent = (be < 0 ? '−' : '+') + fmtINR(Math.abs(be));
   $('s-be').className = 'stat-value ' + (be < 0 ? 'neg' : 'pos');
