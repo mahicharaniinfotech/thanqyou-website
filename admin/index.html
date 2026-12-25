@@ -335,6 +335,7 @@
   .pay-why .pw-who { font-size:11.5px; color:var(--grey2); margin-top:1px; }
   .be-pct small { font-size:12px; font-weight:500; color:var(--grey2); margin-left:4px; }
   .kpi-sub { font-size:11.5px; color:var(--grey2); margin-top:2px; }
+  .mini-stat .ms-sub { font-size:11.5px; color:var(--grey2); margin-top:3px; }
   .ad-split { margin:10px 0 2px; display:flex; flex-direction:column; gap:5px; position:relative; z-index:1; }
   .ad-split .as-row { display:flex; justify-content:space-between; gap:10px; font-size:12.5px; }
   .ad-split .as-row b { font-weight:700; color:var(--white); }
@@ -1986,9 +1987,10 @@
         </div>
         <div id="pm-wallet">
         <div class="mini-stats">
-          <div class="mini-stat"><div class="ms-val" id="w-total">—</div><div class="ms-label">Total Distributed</div></div>
-          <div class="mini-stat"><div class="ms-val" id="w-today">—</div><div class="ms-label">Earned Today</div></div>
-          <div class="mini-stat"><div class="ms-val" id="w-pending">—</div><div class="ms-label">Payout Pending</div></div>
+          <div class="mini-stat" title="Everything credited to personal accounts' wallets since launch (bonuses, watch pay, revenue share)"><div class="ms-val" id="w-total">—</div><div class="ms-label">Paid to users · all time</div><div class="ms-sub" id="w-total-sub"></div></div>
+          <div class="mini-stat" title="Credited today, by India time (IST)"><div class="ms-val" id="w-today">—</div><div class="ms-label">Paid to users · today</div><div class="ms-sub" id="w-today-sub"></div></div>
+          <div class="mini-stat" title="Money sitting in personal accounts' wallets that hasn't been sent to a bank yet"><div class="ms-val" id="w-pending">—</div><div class="ms-label">In users' wallets</div><div class="ms-sub" id="w-pending-sub"></div></div>
+          <div class="mini-stat" title="Wallets at ₹500 or more right now. The payout list is made from these at 6 PM on the 4th"><div class="ms-val" id="w-ready">—</div><div class="ms-label">Ready for payout · ₹500+</div><div class="ms-sub" id="w-ready-sub"></div></div>
         </div>
         <div class="table-card">
           <div class="table-header">
@@ -6556,22 +6558,34 @@ async function loadWallet() {
   txnData = onlyIndividualPosts(data);
   walletUsersMap = {};
   (users||[]).forEach(u => walletUsersMap[u.firebase_uid] = u);
-  // A debit (e.g. a forfeit on account deletion) is money coming back, not paid out
-  const paidOut = txnData.filter(t => t.type !== 'debit');
-  const total = paidOut.reduce((s,t)=>s+parseFloat(t.rupees||0),0);
-  document.getElementById('w-total').textContent = `₹${total.toFixed(2)}`;
-  const today = new Date().toISOString().substring(0,10);
-  const todayEarn = paidOut.filter(t=>t.created_at?.startsWith(today)).reduce((s,t)=>s+parseFloat(t.rupees||0),0);
-  document.getElementById('w-today').textContent = `₹${todayEarn.toFixed(2)}`;
-  document.getElementById('w-pending').textContent = 'Loading...';
-    try {
-      const walletRows = await query('wallets', 'select=pending_payout_rupees');
-      const pendingTotal = (walletRows||[]).reduce((s,w)=>s+parseFloat(w.pending_payout_rupees||0),0);
-      document.getElementById('w-pending').textContent = `₹${pendingTotal.toFixed(2)}`;
-    } catch(e) {
-      document.getElementById('w-pending').textContent = '₹0.00';
-    }
-    renderTxns();
+  // Same rule as the Bank page: payouts are money the company credits users
+  // (earn / welcome / referral / credit). Debits (forfeits) are money coming back.
+  const $w = id => document.getElementById(id);
+  const isPay = t => PAYOUT_TYPES.split(',').includes(t.type);
+  const sumR = list => list.reduce((s, t) => s + parseFloat(t.rupees || 0), 0);
+  const paidOut = txnData.filter(isPay), allPaid = (data || []).filter(isPay);
+  const total = sumR(paidOut), totalAll = sumR(allPaid);
+  $w('w-total').textContent = fmtINR(total);
+  $w('w-total-sub').textContent = `Personal accounts · ${fmtINR(totalAll)} with business (Bank page)`;
+  // "Today" by India time, like the Bank page (not the UTC date)
+  const today = localDay(new Date());
+  const todayList = paidOut.filter(t => localDay(t.created_at) === today);
+  $w('w-today').textContent = fmtINR(sumR(todayList));
+  $w('w-today-sub').textContent = `${fmtNum(todayList.length)} payment${todayList.length === 1 ? '' : 's'} since midnight IST`;
+  $w('w-pending').textContent = $w('w-ready').textContent = 'Loading...';
+  try {
+    const walletRows = onlyIndividualPosts(await query('wallets', 'select=firebase_uid,pending_payout_rupees'));
+    const bal = w => parseFloat(w.pending_payout_rupees || 0);
+    const held = walletRows.filter(w => bal(w) > 0), ready = walletRows.filter(w => bal(w) >= 500);
+    $w('w-pending').textContent = fmtINR(held.reduce((s, w) => s + bal(w), 0));
+    $w('w-pending-sub').textContent = `${fmtNum(held.length)} users · not yet sent to a bank`;
+    $w('w-ready').textContent = fmtINR(ready.reduce((s, w) => s + bal(w), 0));
+    $w('w-ready-sub').textContent = `${fmtNum(ready.length)} user${ready.length === 1 ? '' : 's'} · list is made at 6 PM on the 4th`;
+  } catch (e) {
+    $w('w-pending').textContent = $w('w-ready').textContent = '—';
+    $w('w-pending-sub').textContent = $w('w-ready-sub').textContent = "Couldn't load wallets";
+  }
+  renderTxns();
 }
 
 function filterTxns() { txnCurrentPage = 0; renderTxns(); }
