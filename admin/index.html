@@ -333,6 +333,12 @@
   .pay-why .pw-who { font-size:11.5px; color:var(--grey2); margin-top:1px; }
   .be-pct small { font-size:12px; font-weight:500; color:var(--grey2); margin-left:4px; }
   .kpi-sub { font-size:11.5px; color:var(--grey2); margin-top:2px; }
+  .ad-split { margin:10px 0 2px; display:flex; flex-direction:column; gap:5px; position:relative; z-index:1; }
+  .ad-split .as-row { display:flex; justify-content:space-between; gap:10px; font-size:12.5px; }
+  .ad-split .as-row b { font-weight:700; color:var(--white); }
+  .ad-split .as-row span { color:var(--grey2); display:inline-flex; align-items:center; gap:6px; }
+  .ad-split .as-row i { width:8px; height:8px; border-radius:2px; display:inline-block; }
+  .ad-split .as-bar { display:flex; height:6px; border-radius:4px; overflow:hidden; background:var(--dark3); }
   .kpi-foot { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:22px; }
   .chip { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:20px; font-size:11.5px; font-weight:700; white-space:nowrap; }
   .chip.up { background:#E8F5EE; color:#1E7A44; }
@@ -1942,6 +1948,7 @@
               <div><div class="stat-label">AdMob earnings</div><div class="stat-value" id="s-admob">—</div><div class="kpi-sub" id="s-admob-usd"></div></div>
               <div class="kpi-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 14l2.5-6 2.5 6M7.8 12h3.4"/><path d="M15 8v6h1.5a3 3 0 0 0 0-6z"/><path d="M8 21h8"/></svg></div>
             </div>
+            <div class="ad-split" id="s-admob-split"></div>
             <div class="kpi-foot"><span id="s-admob-d"></span><span class="stat-change" id="s-admob-c">Loading...</span></div>
             <svg class="spark" id="spark-admob" preserveAspectRatio="none"></svg>
           </div>
@@ -4227,6 +4234,7 @@ function refreshSignupTime() {
 // Brand magenta first, then a neutral slate, then magenta tints - keeps every
 // multi-series chart on one hue instead of a rainbow.
 const DASH_SERIES = ['#15616D','#8A8591','#16A085','#0A4A42','#7FC9BC','#4E9E90'];
+const PAYOUT_COLORS = [...DASH_SERIES, '#C9A227', '#B5654A', '#6E3FA3'];
 const DASH_OTHER = '#b9b2ad';
 const DASH_STATUS = { verified:'#0ca30c', pending:'#fab219', rejected:'#d03b3b', notStarted:'#d8d2cf' };
 
@@ -4243,6 +4251,7 @@ function payoutKind(t) {
   if (src.startsWith('early_bonus_signup') || t.type === 'welcome') return 'Signup bonus';
   if (src.startsWith('reel_')) return 'Reel bonus';
   if (src.startsWith('referral') || t.type === 'referral') return 'Referral bonus';
+  if (src === 'kyc_bonus') return 'KYC';
   if (src === 'early_bonus_likes') return 'Likes bonus';
   if (src.startsWith('early_bonus')) return 'Old viewer bonus';
   if (t.type === 'credit') return 'Manual credit';
@@ -4729,8 +4738,10 @@ function renderBank() {
   drawSpark('spark-earn', days.map(k => byDay[k] || 0), DASH_SERIES[3]);
 
   renderMoneyCards(d, from, to, days);
-  $('earn-sub').textContent = label;
-  renderEarningsChart(txns, d.allTxns);
+  $('earn-sub').textContent = `${label} · revenue share is on the AdMob card`;
+  // Revenue share is the users' 40% of AdMob, shown on the AdMob card instead
+  const noRs = t => t.type !== 'Revenue share';
+  renderEarningsChart(txns.filter(noRs), d.allTxns.filter(noRs));
 }
 
 // AdMob earnings and break-even for the selected range. AdMob comes as
@@ -4758,6 +4769,12 @@ function renderMoneyCards(d, from, to, days) {
   const lastDay = ad.length ? ad[ad.length - 1].day : '';
 
   $('s-admob').textContent = fmtINR(admob);
+  // Ad revenue split: 40% goes to users (creators' share), 60% stays with the platform.
+  // Platform = AdMob - users' share, so the two always add up to the AdMob figure.
+  const usersShare = Math.round(admob * 0.40 * 100) / 100, platformShare = Math.round((admob - usersShare) * 100) / 100;
+  $('s-admob-split').innerHTML = `<div class="as-bar"><span style="width:40%;background:#16A085"></span><span style="width:60%;background:#6E3FA3"></span></div>`
+    + `<div class="as-row"><span><i style="background:#16A085"></i>Paid to users · 40%</span><b>${fmtINR(usersShare)}</b></div>`
+    + `<div class="as-row"><span><i style="background:#6E3FA3"></i>Kept by platform · 60%</span><b>${fmtINR(platformShare)}</b></div>`;
   $('s-admob-usd').textContent = `$${adUsd(from, to).toFixed(2)} USD`;
   $('s-be').textContent = (be < 0 ? '−' : '+') + fmtINR(Math.abs(be));
   $('s-be').className = 'stat-value ' + (be < 0 ? 'neg' : 'pos');
@@ -4879,7 +4896,7 @@ function renderEarningsChart(txns, allTxns) {
   const allTotals = {};
   allTxns.forEach(t => { allTotals[t.type] = (allTotals[t.type]||0) + parseFloat(t.rupees||0); });
   const order = Object.keys(allTotals).sort((a, b) => allTotals[b] - allTotals[a]);
-  const colorOf = type => { const i = order.indexOf(type); return i >= 0 && i < DASH_SERIES.length - 1 ? DASH_SERIES[i] : DASH_OTHER; };
+  const colorOf = type => { const i = order.indexOf(type); return i >= 0 && i < PAYOUT_COLORS.length ? PAYOUT_COLORS[i] : DASH_OTHER; };
 
   const totals = {};
   txns.forEach(t => {
