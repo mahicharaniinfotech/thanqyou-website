@@ -7781,7 +7781,7 @@ async function recordNeft() {
   if (!r) return;
   const utr = document.getElementById('neft-utr').value.replace(/\s+/g, '').toUpperCase();
   if (!/^[A-Z0-9]{6,40}$/.test(utr)) { showToast('Enter the UTR / reference number (letters and digits only)', 'error'); return; }
-  if (!confirm(`Record ${neftRupees(r.available_paise)} paid to ${neftName(r.firebase_uid)} by NEFT?\n\nUTR: ${utr}\n\nOnly do this after the money has left your account. It deducts this amount from their wallet (earnings since the 1st stay) and notifies them.`)) return;
+  if (!confirm(`Record ${neftRupees(r.available_paise)} paid to ${neftName(r.firebase_uid)} by NEFT?\n\nUTR: ${utr}\n\nOnly do this after the money has left your account. It deducts this amount from their wallet (anything earned after the list was made on the 4th stays) and notifies them.`)) return;
   const btn = document.getElementById('neft-save');
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
