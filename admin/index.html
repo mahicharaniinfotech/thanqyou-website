@@ -2298,7 +2298,7 @@
     <div id="neft-details"><div class="loading"><div class="spinner"></div></div></div>
     <div id="neft-record" style="display:none;border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
       <div class="kr-label">After the NEFT is sent</div>
-      <p class="cell-sub" style="margin:6px 0 10px">Enter the UTR / reference number from your bank. Only <b id="neft-amt2"></b> (their earnings up to the end of that month) is deducted from the wallet; anything earned since the 1st stays. It's marked paid and they're notified.</p>
+      <p class="cell-sub" style="margin:6px 0 10px">Enter the UTR / reference number from your bank. Only <b id="neft-amt2"></b> (their balance when the list was made on the 4th) is deducted from the wallet; anything earned after that stays. It's marked paid and they're notified.</p>
       <input type="text" id="neft-utr" maxlength="40" placeholder="UTR / reference number" autocomplete="off" style="width:100%;background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:10px 14px;color:var(--white);font-size:14px;font-family:'DM Mono',monospace;margin-bottom:12px;box-sizing:border-box">
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button class="action-btn" onclick="closeNeft()">Cancel</button>
@@ -7658,7 +7658,7 @@ async function loadPayouts(keepMonth) {
   const month = sel.value, live = month === 'live';
   const due = neftDueLabel();
   document.getElementById('py-mode').innerHTML = manual
-    ? `<b>How payouts work.</b> At 2 AM on the 1st, everyone whose balance reached ₹500 by the end of last month is put on that month's list with the exact amount to pay. From the 5th, send each one by NEFT and record the UTR here. Only that amount leaves their wallet; what they earn from the 1st onwards stays and goes into next month's list. Paid months stay here and in the app for reference.${due ? `<br>Next payout day: <b>${due}</b>. Recording opens that day.` : ''}`
+    ? `<b>How payouts work.</b> The 4th is the final calculation day: all the month's bonuses and revenue share are settled, and at 6 PM everyone whose balance has reached ₹500 is put on last month's list with the exact amount to pay. From the 5th, send each one by NEFT and record the UTR here. Only that amount leaves their wallet; anything they earn after the list is made stays and goes into next month's list. Paid months stay here and in the app for reference.${due ? `<br>Next payout day: <b>${due}</b>. Recording opens that day.` : ''}`
     : '<b>Automatic mode.</b> Indian users are paid by Cashfree on the 5th.';
   document.getElementById('py-list-title').textContent = live ? 'This month so far (₹400 and above)' : `To pay for ${monthName(month)}`;
   document.getElementById('py-amt-head').textContent = live ? 'Balance now' : 'Amount to pay';
@@ -7686,7 +7686,7 @@ async function loadPayouts(keepMonth) {
 function downloadPayoutCsv() {
   const month = document.getElementById('py-scope').value, live = month === 'live';
   if (!neftRows.length) { showToast('Nobody on this list', 'error'); return; }
-  const st = r => live ? 'Estimate (list is made on the 1st)' : ({ due: 'To pay', paid: 'Paid', carried: 'Moved to next month' })[r.status] || r.status;
+  const st = r => live ? 'Estimate (list is made on the 4th)' : ({ due: 'To pay', paid: 'Paid', carried: 'Moved to next month' })[r.status] || r.status;
   const cols = [['Name', r => neftName(r.firebase_uid)], ['Phone', r => (neftNames[r.firebase_uid] || {}).phone, 'phone'],
     ['Account holder', r => r.holder_name || ''], ['Account (last 4)', r => r.bank_masked || ''], ['IFSC', r => r.bank_ifsc || ''],
     [live ? 'Balance now (Rs)' : 'Amount to pay (Rs)', r => (r.available_paise / 100).toFixed(2)],
