@@ -358,9 +358,18 @@
   /* CHARTS */
   .charts-grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:18px; margin-bottom:20px; }
   .charts-grid.single { grid-template-columns:minmax(0,1fr); }
-  #bank-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  @media (max-width:1280px) { #bank-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  .bank-chart { max-width:560px; }
+  /* Bank: three equal cards side by side, same width and height */
+  .bank-trio { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; align-items:stretch; margin-bottom:20px; }
+  @media (max-width:1100px) { .bank-trio { grid-template-columns:minmax(0,1fr); } }
+  .trio-card { display:flex; flex-direction:column; }
+  .trio-card:hover { transform:none; }
+  .trio-card .trio-h { text-align:center; font-size:17px; font-weight:800; color:var(--white); letter-spacing:-.2px; margin:0 0 6px; }
+  .trio-sec { position:relative; z-index:1; padding-top:14px; }
+  .trio-sec + .trio-sec { margin-top:16px; border-top:1px dashed var(--line); }
+  .trio-sec .stat-label { font-size:12px; font-weight:700; letter-spacing:.7px; text-transform:uppercase; color:var(--red); }
+  .trio-card .chart-head { justify-content:center; text-align:center; margin:2px 0 14px; }
+  .trio-card .chart-head p { width:100%; }
+  .trio-card .donut-box { margin-top:4px; }
   .chart-card { background:var(--dark2); border:1px solid var(--line); border-radius:16px; padding:22px; min-width:0; }
   .chart-card h3 { font-size:15px; font-weight:700; color:var(--white); }
   .chart-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
@@ -1943,46 +1952,53 @@
           <div><h2>Bank</h2><p id="bank-range-label">All time</p></div>
           <div class="dash-filter" data-range="bank" data-default="all"></div>
         </div>
-        <div class="stats-grid" id="bank-stats">
-          <div class="stat-card" id="pay-card" title="Net earnings credited to users' wallets (bonuses, revenue share, rewards), after any clawbacks of money users didn't qualify for. Nothing is paid out to banks here.">
-            <div class="kpi-top">
-              <div><div class="stat-label">Earnings by users</div><div class="stat-value" id="s-earn">—</div></div>
-              <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></svg></div>
+        <!-- Three equal cards side by side: Earnings (users + break-even),
+             AdMob (earnings + ads-only break-even), Earnings by type. -->
+        <div class="bank-trio" id="bank-stats">
+          <div class="stat-card trio-card">
+            <h3 class="trio-h">Earnings</h3>
+            <div class="trio-sec" id="pay-card" title="Net earnings credited to users' wallets (bonuses, revenue share, rewards), after any clawbacks of money users didn't qualify for. Nothing is paid out to banks here.">
+                <div class="kpi-top">
+                  <div><div class="stat-label">Earnings by users</div><div class="stat-value" id="s-earn">—</div></div>
+                  <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></svg></div>
+                </div>
+                <div class="kpi-foot"><span id="s-earn-d"></span><span class="stat-change" id="s-earn-c">Loading...</span></div>
+                <div class="pay-why" id="s-earn-why"></div>
+                <svg class="spark" id="spark-earn" preserveAspectRatio="none"></svg>
             </div>
-            <div class="kpi-foot"><span id="s-earn-d"></span><span class="stat-change" id="s-earn-c">Loading...</span></div>
-            <div class="pay-why" id="s-earn-why"></div>
-            <svg class="spark" id="spark-earn" preserveAspectRatio="none"></svg>
-          </div>
-          <div class="stat-card" title="Google AdMob estimated earnings (AdMob reports lag about a day)">
-            <div class="kpi-top">
-              <div><div class="stat-label">AdMob earnings</div><div class="stat-value" id="s-admob">—</div><div class="kpi-sub" id="s-admob-usd"></div></div>
-              <div class="kpi-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 14l2.5-6 2.5 6M7.8 12h3.4"/><path d="M15 8v6h1.5a3 3 0 0 0 0-6z"/><path d="M8 21h8"/></svg></div>
+            <div class="trio-sec" title="AdMob earnings minus net earnings credited to all users (individual and business) - bonuses and ad-share together. Unchanged by the split above.">
+                <div class="kpi-top">
+                  <div><div class="stat-label">Break-even</div><div class="stat-value" id="s-be">—</div><div class="be-pct" id="s-be-pct"></div></div>
+                  <div class="kpi-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/><path d="M8 21h8"/></svg></div>
+                </div>
+                <div class="kpi-foot"><span id="s-be-d"></span><span class="stat-change" id="s-be-c"></span></div>
+                <svg class="spark" id="spark-be" preserveAspectRatio="none"></svg>
             </div>
-            <div class="ad-split" id="s-admob-split"></div>
-            <div class="kpi-foot"><span id="s-admob-d"></span><span class="stat-change" id="s-admob-c">Loading...</span></div>
-            <svg class="spark" id="spark-admob" preserveAspectRatio="none"></svg>
           </div>
-          <div class="stat-card" title="Ads on their own: AdMob earnings minus the 25% + 15% ad-share actually paid to creators. This is what ads net before any signup/reel/KYC/referral/likes bonuses - so it stays positive even while the overall break-even is negative.">
-            <div class="kpi-top">
-              <div><div class="stat-label">AdMob break-even</div><div class="stat-value" id="s-adbe">—</div><div class="be-pct" id="s-adbe-pct"></div></div>
-              <div class="kpi-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 14l2.5-6 2.5 6M7.8 12h3.4"/><path d="M15 8v6h1.5a3 3 0 0 0 0-6z"/><path d="M8 21h8"/></svg></div>
+          <div class="stat-card trio-card">
+            <h3 class="trio-h">AdMob</h3>
+            <div class="trio-sec" title="Google AdMob estimated earnings (AdMob reports lag about a day)">
+                <div class="kpi-top">
+                  <div><div class="stat-label">AdMob earnings</div><div class="stat-value" id="s-admob">—</div><div class="kpi-sub" id="s-admob-usd"></div></div>
+                  <div class="kpi-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 14l2.5-6 2.5 6M7.8 12h3.4"/><path d="M15 8v6h1.5a3 3 0 0 0 0-6z"/><path d="M8 21h8"/></svg></div>
+                </div>
+                <div class="ad-split" id="s-admob-split"></div>
+                <div class="kpi-foot"><span id="s-admob-d"></span><span class="stat-change" id="s-admob-c">Loading...</span></div>
+                <svg class="spark" id="spark-admob" preserveAspectRatio="none"></svg>
             </div>
-            <div class="ad-split" id="s-adbe-split"></div>
-            <div class="kpi-foot"><span id="s-adbe-d"></span><span class="stat-change" id="s-adbe-c"></span></div>
-            <svg class="spark" id="spark-adbe" preserveAspectRatio="none"></svg>
-          </div>
-          <div class="stat-card" title="AdMob earnings minus net earnings credited to all users (individual and business) - bonuses and ad-share together. Unchanged by the split above.">
-            <div class="kpi-top">
-              <div><div class="stat-label">Break-even</div><div class="stat-value" id="s-be">—</div><div class="be-pct" id="s-be-pct"></div></div>
-              <div class="kpi-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/><path d="M8 21h8"/></svg></div>
+            <div class="trio-sec" title="Ads on their own: AdMob earnings minus the 25% + 15% ad-share actually paid to creators. This is what ads net before any signup/reel/KYC/referral/likes bonuses - so it stays positive even while the overall break-even is negative.">
+                <div class="kpi-top">
+                  <div><div class="stat-label">AdMob break-even</div><div class="stat-value" id="s-adbe">—</div><div class="be-pct" id="s-adbe-pct"></div></div>
+                  <div class="kpi-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 14l2.5-6 2.5 6M7.8 12h3.4"/><path d="M15 8v6h1.5a3 3 0 0 0 0-6z"/><path d="M8 21h8"/></svg></div>
+                </div>
+                <div class="ad-split" id="s-adbe-split"></div>
+                <div class="kpi-foot"><span id="s-adbe-d"></span><span class="stat-change" id="s-adbe-c"></span></div>
+                <svg class="spark" id="spark-adbe" preserveAspectRatio="none"></svg>
             </div>
-            <div class="kpi-foot"><span id="s-be-d"></span><span class="stat-change" id="s-be-c"></span></div>
-            <svg class="spark" id="spark-be" preserveAspectRatio="none"></svg>
           </div>
-        </div>
-        <div class="charts-grid single">
-          <div class="chart-card bank-chart">
-            <div class="chart-head ptype-head"><div><h3>Earnings by type</h3><p id="earn-sub">All time</p></div><div class="dash-filter" data-range="ptype" data-default="all"></div></div>
+          <div class="stat-card trio-card bank-chart">
+            <h3 class="trio-h">Earnings by type</h3>
+            <div class="chart-head ptype-head"><p id="earn-sub">All time</p><div class="dash-filter" data-range="ptype" data-default="all"></div></div>
             <div class="donut-box">
               <canvas id="earningsChart" role="img" aria-label="Payouts split by source"></canvas>
               <div class="donut-center"><b id="donut-total">₹0</b><small>total</small></div>
