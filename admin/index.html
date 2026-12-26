@@ -1986,7 +1986,7 @@
                 <div class="kpi-foot"><span id="s-admob-d"></span><span class="stat-change" id="s-admob-c">Loading...</span></div>
                 <svg class="spark" id="spark-admob" preserveAspectRatio="none"></svg>
             </div>
-            <div class="trio-sec" title="Ads on their own: AdMob earnings minus the 25% + 15% ad-share actually paid to creators. This is what ads net before any signup/reel/KYC/referral/likes bonuses - so it stays positive even while the overall break-even is negative.">
+            <div class="trio-sec" title="Ads on their own: AdMob earnings minus the 15% + 25% ad-share actually paid to creators. This is what ads net before any signup/reel/KYC/referral/likes bonuses - so it stays positive even while the overall break-even is negative.">
                 <div class="kpi-top">
                   <div><div class="stat-label">AdMob break-even</div><div class="stat-value" id="s-adbe">—</div><div class="be-pct" id="s-adbe-pct"></div></div>
                   <div class="kpi-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 14l2.5-6 2.5 6M7.8 12h3.4"/><path d="M15 8v6h1.5a3 3 0 0 0 0-6z"/><path d="M8 21h8"/></svg></div>
@@ -4781,7 +4781,7 @@ function renderPayCard() {
   const sumRupees = list => list.reduce((s, t) => s + parseFloat(t.rupees || 0), 0);
   const label = rangeLabel(from, to);
   // "Earnings by users" is bonuses only (signup, reel, KYC, referral, likes/views,
-  // viewer hourly). The ad-share (Revenue share, the 25% + 15% split) belongs to
+  // viewer hourly). The ad-share (Revenue share, the 15% + 25% split) belongs to
   // AdMob and lives on the AdMob cards, so it is excluded here.
   const isBonus = t => t.type !== 'Revenue share';
   const bonusTxns = d.allTxns.filter(isBonus);
@@ -4866,18 +4866,19 @@ function renderMoneyCards(d, from, to, days) {
   const lastDay = ad.length ? ad[ad.length - 1].day : '';
 
   $('s-admob').textContent = fmtINR(admob);
-  // Ad revenue split (Terms): 40% to users - 25% to the creator of the first of the two
-  // reels before the ad, 15% to the second - and 60% kept by the platform. Each part is
+  // Ad revenue split (Terms): 40% to users - 15% to the creator of the first of the two
+  // reels before the ad (a new reel), 25% to the second (an older, high-scoring reel) -
+  // and 60% kept by the platform. Matches creator_slot1_share / creator_slot2_share. Each part is
   // worked out from the one above it, so the parts always add up to the AdMob figure.
   const r2 = v => Math.round(v * 100) / 100;
   const usersShare = r2(admob * 0.40), platformShare = r2(admob - usersShare);
-  const firstShare = r2(admob * 0.25), secondShare = r2(usersShare - firstShare);
+  const firstShare = r2(admob * 0.15), secondShare = r2(usersShare - firstShare);
   const kindPaid = k => sumRupees(d.allTxns.filter(x => x.type === k && inRange(localDay(x.created_at), from, to)));
   const likesPaid = kindPaid('Likes bonus'), viewsPaid = kindPaid('Views bonus');
-  $('s-admob-split').innerHTML = `<div class="as-bar"><span style="width:25%;background:#16A085"></span><span style="width:15%;background:#7FC9BC"></span><span style="width:60%;background:#6E3FA3"></span></div>`
+  $('s-admob-split').innerHTML = `<div class="as-bar"><span style="width:15%;background:#7FC9BC"></span><span style="width:25%;background:#16A085"></span><span style="width:60%;background:#6E3FA3"></span></div>`
     + `<div class="as-row"><span><i style="background:#16A085"></i>Paid to users · 40%</span><b>${fmtINR(usersShare)}</b></div>`
-    + `<div class="as-row as-sub"><span><i style="background:#16A085"></i>1st reel creator · 25%</span><b>${fmtINR(firstShare)}</b></div>`
-    + `<div class="as-row as-sub"><span><i style="background:#7FC9BC"></i>2nd reel creator · 15%</span><b>${fmtINR(secondShare)}</b></div>`
+    + `<div class="as-row as-sub"><span><i style="background:#7FC9BC"></i>1st reel creator (new reel) · 15%</span><b>${fmtINR(firstShare)}</b></div>`
+    + `<div class="as-row as-sub"><span><i style="background:#16A085"></i>2nd reel creator (top reel) · 25%</span><b>${fmtINR(secondShare)}</b></div>`
     + `<div class="as-row"><span><i style="background:#6E3FA3"></i>Kept by platform · 60%</span><b>${fmtINR(platformShare)}</b></div>`
     + `<div class="as-h">Also paid to users</div>`
     + `<div class="as-row as-sub"><span>For likes</span><b>${fmtINR(likesPaid)}</b></div>`
@@ -4931,7 +4932,7 @@ function renderMoneyCards(d, from, to, days) {
   drawSpark('spark-be', gapSeries, '#C0392B');
 
   // AdMob-only break-even: AdMob earnings minus the ad-share actually paid to
-  // creators (the 25% + 15% Revenue share). Ads alone - before any bonuses -
+  // creators (the 15% + 25% Revenue share). Ads alone - before any bonuses -
   // so this stays positive (platform keeps ~60%) while the overall break-even
   // above is deeply negative from the bonuses.
   const adShare = kindPaid('Revenue share');
@@ -4940,7 +4941,7 @@ function renderMoneyCards(d, from, to, days) {
   $('s-adbe').className = 'stat-value ' + (adBe < 0 ? 'neg' : 'pos');
   $('s-adbe-split').innerHTML =
       `<div class="as-row"><span>Total AdMob earnings</span><b>${fmtINR(admob)}</b></div>`
-    + `<div class="as-row as-sub"><span>Ad-share to users · 25% + 15%</span><b>${fmtINR(adShare)}</b></div>`;
+    + `<div class="as-row as-sub"><span>Ad-share to users · 15% + 25%</span><b>${fmtINR(adShare)}</b></div>`;
   if (admob > 0) {
     const pct = adBe / admob * 100;
     $('s-adbe-pct').innerHTML = `${pct < 0 ? '−' : '+'}${Math.abs(pct).toFixed(1)}%<small>${pct < 0 ? 'below' : 'of'} AdMob</small>`;
