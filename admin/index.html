@@ -1944,9 +1944,9 @@
           <div class="dash-filter" data-range="bank" data-default="all"></div>
         </div>
         <div class="stats-grid" id="bank-stats">
-          <div class="stat-card" id="pay-card" title="Money credited to users' wallets (bonuses, revenue share, rewards)">
+          <div class="stat-card" id="pay-card" title="Net earnings credited to users' wallets (bonuses, revenue share, rewards), after any clawbacks of money users didn't qualify for. Nothing is paid out to banks here.">
             <div class="kpi-top">
-              <div><div class="stat-label">Payouts to users</div><div class="stat-value" id="s-earn">—</div></div>
+              <div><div class="stat-label">Earnings by users</div><div class="stat-value" id="s-earn">—</div></div>
               <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></svg></div>
             </div>
             <div class="kpi-foot"><span id="s-earn-d"></span><span class="stat-change" id="s-earn-c">Loading...</span></div>
@@ -1962,7 +1962,7 @@
             <div class="kpi-foot"><span id="s-admob-d"></span><span class="stat-change" id="s-admob-c">Loading...</span></div>
             <svg class="spark" id="spark-admob" preserveAspectRatio="none"></svg>
           </div>
-          <div class="stat-card" title="AdMob earnings minus payouts to all users (individual and business)">
+          <div class="stat-card" title="AdMob earnings minus net earnings credited to all users (individual and business)">
             <div class="kpi-top">
               <div><div class="stat-label">Break-even</div><div class="stat-value" id="s-be">—</div><div class="be-pct" id="s-be-pct"></div></div>
               <div class="kpi-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/><path d="M8 21h8"/></svg></div>
@@ -1973,7 +1973,7 @@
         </div>
         <div class="charts-grid single">
           <div class="chart-card bank-chart">
-            <div class="chart-head ptype-head"><div><h3>Payouts by type</h3><p id="earn-sub">All time</p></div><div class="dash-filter" data-range="ptype" data-default="all"></div></div>
+            <div class="chart-head ptype-head"><div><h3>Earnings by type</h3><p id="earn-sub">All time</p></div><div class="dash-filter" data-range="ptype" data-default="all"></div></div>
             <div class="donut-box">
               <canvas id="earningsChart" role="img" aria-label="Payouts split by source"></canvas>
               <div class="donut-center"><b id="donut-total">₹0</b><small>total</small></div>
@@ -4710,8 +4710,11 @@ async function renderDashStats() {
 // AdMob has to cover.
 async function loadBank() {
   const [txns, admob, users] = await Promise.all([
-    query('wallet_transactions', `select=firebase_uid,rupees,type,source,created_at&type=in.(${PAYOUT_TYPES})`)
-      .then(rows => rows.map(t => ({ ...t, type: payoutKind(t) }))),
+    // Also pull 'reversed' rows (e.g. signup-bonus clawbacks) and net them out as
+    // negatives, so money taken back off a user's wallet no longer counts as an
+    // earning. Only earnings that stuck - i.e. that qualified - remain in the total.
+    query('wallet_transactions', `select=firebase_uid,rupees,type,source,created_at&type=in.(${PAYOUT_TYPES},reversed)`)
+      .then(rows => rows.map(t => ({ ...t, rupees: t.type === 'reversed' ? -Math.abs(parseFloat(t.rupees || 0)) : t.rupees, type: payoutKind(t) }))),
     rpc('admin_admob_daily', {}).catch(e => { showToast(`Couldn't load AdMob earnings: ${e.message}`, 'error'); return null; }),
     query('users', 'select=firebase_uid,display_name'),
     loadSocialHandles()
@@ -4764,7 +4767,8 @@ function renderPayCard() {
     $('s-earn-c').textContent = label;
   } else {
     const eToday = sumRupees(d.allTxns.filter(t => localDay(t.created_at) === today));
-    $('s-earn-d').innerHTML = `<span class="chip ${eToday ? 'up' : 'flat'}">+${fmtINR(eToday)} today</span>`;
+    const eSign = eToday < 0 ? '−' : '+';
+    $('s-earn-d').innerHTML = `<span class="chip ${eToday > 0 ? 'up' : eToday < 0 ? 'down' : 'flat'}">${eSign}${fmtINR(Math.abs(eToday))} today</span>`;
     $('s-earn-c').textContent = '';
   }
   // What the money was paid for in the chosen range
@@ -4779,11 +4783,11 @@ function renderPayCard() {
     const who = [...g.uids].map(nameOf);
     const shown = who.slice(0, 3).map(escHtml).join(', ') + (who.length > 3 ? ` +${who.length - 3} more` : '');
     return `<div><div class="pw-row"><span>${escHtml(kind)}</span><span>${fmtINR(g.amount)}</span></div>`
-      + `<div class="pw-who" title="${escHtml(who.join(', '))}">${fmtNum(g.count)} payment${g.count === 1 ? '' : 's'} · ${fmtNum(who.length)} user${who.length === 1 ? '' : 's'}: ${shown}</div></div>`;
+      + `<div class="pw-who" title="${escHtml(who.join(', '))}">${fmtNum(g.count)} credit${g.count === 1 ? '' : 's'} · ${fmtNum(who.length)} user${who.length === 1 ? '' : 's'}: ${shown}</div></div>`;
   }).join('');
   $('s-earn-why').innerHTML = whyList.length
-    ? `<div class="pw-h">${filtered ? 'Paid for · ' + escHtml(label) : 'Paid today for'}</div>` + rowsHtml
-    : `<div class="pw-h">${filtered ? 'Nothing paid · ' + escHtml(label) : 'Nothing paid today'}</div>`;
+    ? `<div class="pw-h">${filtered ? 'Earned · ' + escHtml(label) : 'Earned today'}</div>` + rowsHtml
+    : `<div class="pw-h">${filtered ? 'Nothing earned · ' + escHtml(label) : 'Nothing earned today'}</div>`;
   let days;
   if (from && to && from !== to) days = dayList(from, to);
   else if (from && !to) days = dayList(from, today);
@@ -4854,7 +4858,7 @@ function renderMoneyCards(d, from, to, days) {
   if (payouts > 0) {
     const pct = be / payouts * 100;
     const txt = (pct < 0 ? '−' : '+') + (Math.abs(pct) < 100 ? Math.abs(pct).toFixed(1) : Math.round(Math.abs(pct)).toLocaleString('en-IN')) + '%';
-    $('s-be-pct').innerHTML = `${txt}<small>${pct < 0 ? 'below' : 'above'} payouts</small>`;
+    $('s-be-pct').innerHTML = `${txt}<small>${pct < 0 ? 'below' : 'above'} earnings</small>`;
     $('s-be-pct').className = 'be-pct ' + (pct < 0 ? 'neg' : 'pos');
   } else {
     $('s-be-pct').textContent = '';
@@ -4877,7 +4881,7 @@ function renderMoneyCards(d, from, to, days) {
   const beToday = localDay(new Date());
   const coverage = payouts > 0 ? admob / payouts * 100 : 0;
   $('s-be-c').textContent = payouts > 0
-    ? `AdMob covers ${coverage < 1 ? coverage.toFixed(2) : coverage.toFixed(1)}% of payouts`
+    ? `AdMob covers ${coverage < 1 ? coverage.toFixed(2) : coverage.toFixed(1)}% of earnings`
     : '';
   const paidByDay = {};
   d.allTxns.forEach(t => { const k = localDay(t.created_at); paidByDay[k] = (paidByDay[k] || 0) + parseFloat(t.rupees || 0); });
@@ -4983,7 +4987,7 @@ function renderEarningsChart(txns, allTxns) {
   document.getElementById('donut-total').textContent = fmtINR(sum);
   document.getElementById('earn-legend').innerHTML = entries.length
     ? entries.map(([k, v]) => `<div class="legend-row"><i style="background:${colOf(k)}"></i><span class="lr-name">${nameOf(k)}</span><span class="lr-val">${fmtINR(v)}</span><span class="lr-pct">${Math.round(v / sum * 100)}%</span></div>`).join('')
-    : '<div class="empty-state" style="padding:12px">No payouts in this period</div>';
+    : '<div class="empty-state" style="padding:12px">No earnings in this period</div>';
 
   if (window._chart2) window._chart2.destroy();
   window._chart2 = new Chart(document.getElementById('earningsChart'), {
@@ -6580,9 +6584,10 @@ let txnExpanded = new Set();
 async function loadWallet() {
   document.getElementById('txn-body').innerHTML = '<tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>';
   await loadBusinessUids();
-  const [data, users] = await Promise.all([
+  const [data, users, reversedRows] = await Promise.all([
     query('wallet_transactions', 'select=*&type=neq.reversed&order=created_at.desc'),
     query('users', 'select=firebase_uid,display_name'),
+    query('wallet_transactions', 'select=*&type=eq.reversed'),
   ]);
   // Individual panel: wallet figures exclude business accounts (same rule as Dashboard)
   txnData = onlyIndividualPosts(data);
@@ -6594,13 +6599,18 @@ async function loadWallet() {
   const isPay = t => PAYOUT_TYPES.split(',').includes(t.type);
   const sumR = list => list.reduce((s, t) => s + parseFloat(t.rupees || 0), 0);
   const paidOut = txnData.filter(isPay), allPaid = (data || []).filter(isPay);
-  const total = sumR(paidOut), totalAll = sumR(allPaid);
+  // Net out reversals (e.g. signup-bonus clawbacks) so "Lifetime credited" shows
+  // only money that stuck - matching the Bank page. Reversal rows stay out of the
+  // ledger list below; they only reduce these totals.
+  const revIndiv = onlyIndividualPosts(reversedRows || []);
+  const total = sumR(paidOut) - sumR(revIndiv), totalAll = sumR(allPaid) - sumR(reversedRows || []);
   $w('w-total').textContent = fmtINR(total);
   $w('w-total-sub').textContent = `Personal accounts · ${fmtINR(totalAll)} with business (Bank page)`;
   // "Today" by India time, like the Bank page (not the UTC date)
   const today = localDay(new Date());
   const todayList = paidOut.filter(t => localDay(t.created_at) === today);
-  $w('w-today').textContent = fmtINR(sumR(todayList));
+  const todayRev = revIndiv.filter(t => localDay(t.created_at) === today);
+  $w('w-today').textContent = fmtINR(sumR(todayList) - sumR(todayRev));
   $w('w-today-sub').textContent = `${fmtNum(todayList.length)} payment${todayList.length === 1 ? '' : 's'} since midnight IST`;
   $w('w-pending').textContent = $w('w-ready').textContent = 'Loading...';
   try {
