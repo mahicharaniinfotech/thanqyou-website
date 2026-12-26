@@ -161,6 +161,11 @@
   .left-tab.active { border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset; }
   @media (min-width:1101px) { .user-filters.left-filters { grid-template-columns:1.6fr .8fr 1fr 1fr 1fr auto; } }
   .left-note { padding:0 20px 14px; font-size:12.5px; line-height:1.5; color:var(--grey); }
+  .reg-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+  .reg-bar .search-box { flex:1 1 220px; }
+  .reg-sel { background:var(--dark2); border:1px solid var(--dark4); color:var(--white); padding:7px 10px; border-radius:8px; font:600 13px 'DM Sans',sans-serif; }
+  #reg-sum-body tr { cursor:pointer; }
+  #reg-sum-body tr.picked { background:var(--red-soft); box-shadow:inset 3px 0 0 var(--red); }
   /* Retained tab + comeback win popup */
   .ret-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
   @media (max-width:700px) { .ret-summary { grid-template-columns:minmax(0,1fr); } }
@@ -965,7 +970,7 @@
     </div>
     <div class="nav-item" onclick="showPage('bank',this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M12 3l9 7H3z"/><path d="M5 10v11M9.5 10v11M14.5 10v11M19 10v11"/></svg>
-      Bank
+      Earnings
     </div>
     </div>
     <div class="nav-group" data-mode="business" style="display:none">
@@ -2003,7 +2008,7 @@
       <!-- CREATOR PAYOUTS -->
       <div class="page" id="page-bank">
         <div class="dash-head page-head">
-          <div><h2>Bank</h2><p id="bank-range-label">All time</p></div>
+          <div><h2>Earnings</h2><p id="bank-range-label">All time</p></div>
           <div class="dash-filter" data-range="bank" data-default="all"></div>
         </div>
         <!-- Three equal cards side by side: Earnings (users + break-even),
@@ -2067,6 +2072,7 @@
           <button class="active" data-tab="wallet" onclick="setPayTab('wallet')">Wallet &amp; Finance</button>
           <button data-tab="payouts" onclick="setPayTab('payouts')">Creator Payouts</button>
           <button data-tab="bankdetails" onclick="setPayTab('bankdetails')">Bank Details</button>
+          <button data-tab="register" onclick="setPayTab('register')">Payout register</button>
         </div>
         <div id="pm-wallet">
         <div class="mini-stats">
@@ -2120,6 +2126,35 @@
           <div class="table-header"><h3>Payout history</h3></div>
           <table><thead><tr><th>Paid on</th><th>User</th><th>Earnings of</th><th>Amount</th><th>How</th><th>Bank</th><th>UTR / reference</th></tr></thead>
           <tbody id="py-history-body"></tbody></table>
+        </div>
+        </div>
+        <!-- PAYOUT REGISTER: every recorded bank payout, for audit - by month, by year, by user -->
+        <div id="pm-register" hidden>
+        <div class="reg-bar">
+          <div class="seg" id="reg-view" role="tablist" aria-label="Register view">
+            <button class="active" data-v="month" onclick="setRegView('month')">Month-wise</button>
+            <button data-v="year" onclick="setRegView('year')">Year-wise</button>
+            <button data-v="user" onclick="setRegView('user')">User-wise</button>
+          </div>
+          <select id="reg-year" onchange="regPick=null;renderRegister()" class="reg-sel"></select>
+          <div class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input id="reg-q" placeholder="Name, mobile or reference no." oninput="renderRegister()"></div>
+          <button class="btn" onclick="downloadRegisterCsv()">Download Excel</button>
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="ms-val" id="reg-total">—</div><div class="ms-label">Total paid</div><div class="ms-sub" id="reg-total-sub"></div></div>
+          <div class="mini-stat"><div class="ms-val" id="reg-n">—</div><div class="ms-label">Payments</div></div>
+          <div class="mini-stat"><div class="ms-val" id="reg-people">—</div><div class="ms-label">People paid</div></div>
+          <div class="mini-stat"><div class="ms-val" id="reg-avg">—</div><div class="ms-label">Average payment</div></div>
+        </div>
+        <div class="table-card" style="margin-bottom:20px">
+          <div class="table-header"><h3 id="reg-sum-title">By month</h3><div class="cell-sub" id="reg-sum-hint">Click a row to see its payments</div></div>
+          <table><thead id="reg-sum-head"></thead><tbody id="reg-sum-body"></tbody></table>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><h3 id="reg-det-title">Payments</h3><button class="action-btn" id="reg-clear" onclick="regPick=null;renderRegister()" hidden>Show all</button></div>
+          <table><thead><tr><th>Paid on</th><th>User</th><th>Earnings of</th><th>Amount</th><th>Mode</th><th>Paid to (bank)</th><th>Reference no. (UTR)</th><th>Recorded by</th></tr></thead>
+          <tbody id="reg-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+          <div class="cell-sub" style="padding:10px 20px">Every payment recorded with "Record payment" on Creator Payouts lands here automatically. Bank account numbers are masked (last 4 digits). Amounts are in ₹ unless shown otherwise.</div>
         </div>
         </div>
         <div id="pm-bankdetails" hidden>
@@ -2809,7 +2844,7 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 // ── NAVIGATION ────────────────────────────────────────
 const pageTitles = {
   dashboard:'Dashboard', metrics:'Analytics', chats:'Chats', biz:'Business Overview', businesses:'Businesses', kyb:'KYB Verification', bsubs:'Business Subscriptions', promos:'Promoted Posts', installs:'App Count', users:'Users', content:'Content', kyc:'KYC Verification', 
-  referrals:'Boosters', payouts:'Payouts', bank:'Bank', notifications:'Notifications', settings:'Settings', burn:'P&L Calculator'
+  referrals:'Boosters', payouts:'Payouts', bank:'Earnings', notifications:'Notifications', settings:'Settings', burn:'P&L Calculator'
 };
 
 function showPage(name, el) {
@@ -7783,9 +7818,9 @@ let payTab = 'wallet';
 function setPayTab(t, noLoad) {
   payTab = t;
   document.querySelectorAll('#pay-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-  ['wallet', 'payouts', 'bankdetails'].forEach(k => { document.getElementById('pm-' + k).hidden = k !== t; });
+  ['wallet', 'payouts', 'bankdetails', 'register'].forEach(k => { document.getElementById('pm-' + k).hidden = k !== t; });
   if (noLoad) return;
-  ({ wallet: () => loadWallet(), payouts: () => loadPayouts(), bankdetails: () => loadBankDetails() })[t]();
+  ({ wallet: () => loadWallet(), payouts: () => loadPayouts(), bankdetails: () => loadBankDetails(), register: () => loadRegister() })[t]();
 }
 function loadPayPage() { setPayTab(payTab); }
 async function loadPayouts(keepMonth) {
@@ -7855,6 +7890,119 @@ async function loadPayouts(keepMonth) {
       <td style="font-family:'DM Mono',monospace;font-size:12px">${escHtml(h.utr || '—')}</td></tr>`;
   }).join('') : '<tr><td colspan="7"><div class="empty-state"><p>No payouts yet</p></div></td></tr>';
 }
+// ── PAYOUT REGISTER ─────────────────────────────────
+// Audit view of payout_history (completed). Grouped by the month / year the
+// money was paid (India time), or by user. Click a group to list its payments.
+let regRows = [], regView = 'month', regPick = null;
+const REG_MODE = { neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS', upi: 'UPI', cashfree: 'Cashfree', wise: 'Wise (international)' };
+const regDay = r => r.paid_at || r.created_at;
+const regIst = r => new Date(new Date(regDay(r)).getTime() + 330 * 60000).toISOString();
+const regMonth = r => regIst(r).slice(0, 7), regYear = r => regIst(r).slice(0, 4);
+const regInr = r => (r.currency || 'INR') === 'INR';
+const regAmt = r => regInr(r) ? '₹' + Number(r.amount_paid || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : `${Number(r.amount_paid || 0).toFixed(2)} ${escHtml(r.currency)}`;
+const regSum = rows => rows.filter(regInr).reduce((s, r) => s + Number(r.amount_paid || 0), 0);
+const regRs = n => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function loadRegister() {
+  document.getElementById('reg-body').innerHTML = '<tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr>';
+  try {
+    regRows = (await query('payout_history', 'select=*&status=eq.completed&order=paid_at.desc.nullslast')) || [];
+  } catch (e) {
+    document.getElementById('reg-body').innerHTML = `<tr><td colspan="8"><div class="empty-state"><p>Couldn't load payouts: ${escHtml(e.message)}</p></div></td></tr>`;
+    return;
+  }
+  const uids = [...new Set(regRows.map(r => r.firebase_uid))].filter(u => !neftNames[u]);
+  for (let i = 0; i < uids.length; i += 150) {
+    const rows = await query('users', `select=firebase_uid,display_name,phone,state,city&firebase_uid=in.(${uids.slice(i, i + 150).map(u => `"${u}"`).join(',')})`).catch(() => []);
+    (rows || []).forEach(u => { neftNames[u.firebase_uid] = u; });
+  }
+  const sel = document.getElementById('reg-year'), prev = sel.value;
+  const years = [...new Set(regRows.map(regYear))].sort().reverse();
+  sel.innerHTML = '<option value="">All years</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+  sel.value = years.includes(prev) ? prev : '';
+  renderRegister();
+}
+function setRegView(v) {
+  regView = v; regPick = null;
+  document.querySelectorAll('#reg-view button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  renderRegister();
+}
+function regFiltered() {
+  const y = document.getElementById('reg-year').value, q = plainLower(document.getElementById('reg-q').value).trim(), digits = q.replace(/\D/g, '');
+  return regRows.filter(r => {
+    if (y && regYear(r) !== y) return false;
+    if (!q) return true;
+    const u = neftNames[r.firebase_uid] || {};
+    return plainLower(u.display_name).includes(q) || plainLower(r.utr).includes(q) || (digits.length >= 3 && String(u.phone || '').replace(/\D/g, '').includes(digits));
+  });
+}
+function regKey(r) { return regView === 'month' ? regMonth(r) : regView === 'year' ? regYear(r) : r.firebase_uid; }
+function regDetailRows() { const rows = regFiltered(); return regPick ? rows.filter(r => regKey(r) === regPick) : rows; }
+function renderRegister() {
+  const $ = id => document.getElementById(id), rows = regFiltered();
+  const total = regSum(rows), people = new Set(rows.map(r => r.firebase_uid)).size, foreign = rows.filter(r => !regInr(r)).length;
+  $('reg-total').textContent = regRs(total);
+  $('reg-total-sub').textContent = (document.getElementById('reg-year').value ? `In ${document.getElementById('reg-year').value}` : 'Since launch') + (foreign ? ` · plus ${foreign} international` : '');
+  $('reg-n').textContent = fmtNum(rows.length);
+  $('reg-people').textContent = fmtNum(people);
+  $('reg-avg').textContent = rows.filter(regInr).length ? regRs(total / rows.filter(regInr).length) : '—';
+  // Summary groups
+  const g = new Map();
+  rows.forEach(r => { const k = regKey(r); if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
+  let groups = [...g];
+  if (regView === 'user') groups.sort((a, b) => regSum(b[1]) - regSum(a[1]));
+  else groups.sort((a, b) => b[0].localeCompare(a[0]));
+  $('reg-sum-title').textContent = { month: 'By month (paid in)', year: 'By year (paid in)', user: 'By user' }[regView];
+  $('reg-sum-head').innerHTML = regView === 'user'
+    ? '<tr><th>User</th><th>Payments</th><th>Total paid</th><th>First paid</th><th>Last paid</th><th>Last reference no.</th></tr>'
+    : `<tr><th>${regView === 'month' ? 'Month' : 'Year'}</th><th>Payments</th><th>People</th><th>Amount paid</th><th>Modes</th></tr>`;
+  const modes = rs => [...new Set(rs.map(r => REG_MODE[r.method] || r.method || '—'))].join(', ');
+  $('reg-sum-body').innerHTML = groups.map(([k, rs]) => {
+    const pick = regPick === k ? ' class="picked"' : '';
+    if (regView === 'user') {
+      const u = neftNames[k] || {}, srt = rs.slice().sort((a, b) => regDay(a).localeCompare(regDay(b)));
+      return `<tr${pick} onclick="regPick=${escHtml(JSON.stringify(k))};renderRegister()"><td><div style="font-weight:600">${escHtml(u.display_name || k.slice(0, 10))}</div>${u.phone ? `<div class="cell-sub">${escHtml(u.phone)}</div>` : ''}</td>
+        <td>${rs.length}</td><td style="font-weight:700;color:var(--green)">${regRs(regSum(rs))}</td>
+        <td style="font-size:12px">${formatDate(regDay(srt[0]))}</td><td style="font-size:12px">${formatDate(regDay(srt[srt.length - 1]))}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:12px">${escHtml(srt[srt.length - 1].utr || '—')}</td></tr>`;
+    }
+    return `<tr${pick} onclick="regPick='${k}';renderRegister()"><td style="font-weight:600">${regView === 'month' ? monthName(k) : k}</td><td>${rs.length}</td><td>${new Set(rs.map(r => r.firebase_uid)).size}</td>
+      <td style="font-weight:700;color:var(--green)">${regRs(regSum(rs))}</td><td style="font-size:12px">${escHtml(modes(rs))}</td></tr>`;
+  }).join('') || `<tr><td colspan="6"><div class="empty-state"><p>No payouts recorded yet. The first list is made at 6 PM on the 4th; record each payment from the 5th on Creator Payouts.</p></div></td></tr>`;
+  // Detail
+  const det = regDetailRows();
+  const pickName = regPick ? (regView === 'user' ? ((neftNames[regPick] || {}).display_name || regPick.slice(0, 10)) : regView === 'month' ? monthName(regPick) : regPick) : '';
+  $('reg-det-title').textContent = regPick ? `Payments · ${pickName} (${det.length}, ${regRs(regSum(det))})` : `All payments (${det.length})`;
+  $('reg-clear').hidden = !regPick;
+  $('reg-body').innerHTML = det.map(r => {
+    const u = neftNames[r.firebase_uid] || {};
+    return `<tr><td style="font-size:12px;white-space:nowrap">${formatDateTime(regDay(r))}</td>
+      <td><div style="font-weight:600">${escHtml(u.display_name || r.firebase_uid.slice(0, 10))}</div>${u.phone ? `<div class="cell-sub">${escHtml(u.phone)}</div>` : ''}</td>
+      <td style="font-size:12px">${escHtml(r.earnings_month ? monthName(r.earnings_month) : '—')}</td>
+      <td style="font-weight:700;color:var(--green);white-space:nowrap">${regAmt(r)}</td>
+      <td style="font-size:12px">${escHtml(REG_MODE[r.method] || r.method || '—')}</td>
+      <td style="font-size:12px">${escHtml(r.bank_account_masked || '—')}${r.bank_ifsc ? `<div class="cell-sub">${escHtml(r.bank_ifsc)}</div>` : ''}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${escHtml(r.utr || r.transfer_id || '—')}</td>
+      <td style="font-size:12px">${escHtml(r.recorded_by || '—')}</td></tr>`;
+  }).join('') || '<tr><td colspan="8"><div class="empty-state"><p>No payments here</p></div></td></tr>';
+}
+function downloadRegisterCsv() {
+  const rows = regDetailRows();
+  if (!rows.length) { showToast('No payments to download', 'error'); return; }
+  const cols = [['Paid on', r => csvDate(regDay(r))], ['Paid month', r => monthName(regMonth(r))], ['Name', r => (neftNames[r.firebase_uid] || {}).display_name || ''],
+    ['Phone', r => (neftNames[r.firebase_uid] || {}).phone || '', 'phone'], ['Earnings of', r => r.earnings_month ? monthName(r.earnings_month) : ''],
+    ['Amount', r => Number(r.amount_paid || 0).toFixed(2)], ['Currency', r => r.currency || 'INR'], ['Mode of transfer', r => REG_MODE[r.method] || r.method || ''],
+    ['Account (last 4)', r => r.bank_account_masked || ''], ['IFSC', r => r.bank_ifsc || ''], ['Reference no. (UTR)', r => r.utr || r.transfer_id || ''],
+    ['Recorded by', r => r.recorded_by || ''], ['User ID', r => r.firebase_uid]];
+  const lines = [cols.map(c => csvCell(c[0])).join(',')].concat(rows.map(r => cols.map(c => csvCell(c[1](r), c[2])).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const y = document.getElementById('reg-year').value;
+  a.download = `thanqyou-payout-register-${regPick ? (regView === 'user' ? 'user' : regPick) : (y || 'all')}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  showToast(`Downloaded ${rows.length} payments`, 'success');
+}
+
 function downloadPayoutCsv() {
   const month = document.getElementById('py-scope').value, live = month === 'live';
   if (!neftRows.length) { showToast('Nobody on this list', 'error'); return; }
