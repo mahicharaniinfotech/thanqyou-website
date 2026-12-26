@@ -1962,7 +1962,16 @@
             <div class="kpi-foot"><span id="s-admob-d"></span><span class="stat-change" id="s-admob-c">Loading...</span></div>
             <svg class="spark" id="spark-admob" preserveAspectRatio="none"></svg>
           </div>
-          <div class="stat-card" title="AdMob earnings minus net earnings credited to all users (individual and business)">
+          <div class="stat-card" title="Ads on their own: AdMob earnings minus the 25% + 15% ad-share actually paid to creators. This is what ads net before any signup/reel/KYC/referral/likes bonuses - so it stays positive even while the overall break-even is negative.">
+            <div class="kpi-top">
+              <div><div class="stat-label">AdMob break-even</div><div class="stat-value" id="s-adbe">—</div><div class="be-pct" id="s-adbe-pct"></div></div>
+              <div class="kpi-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 14l2.5-6 2.5 6M7.8 12h3.4"/><path d="M15 8v6h1.5a3 3 0 0 0 0-6z"/><path d="M8 21h8"/></svg></div>
+            </div>
+            <div class="ad-split" id="s-adbe-split"></div>
+            <div class="kpi-foot"><span id="s-adbe-d"></span><span class="stat-change" id="s-adbe-c"></span></div>
+            <svg class="spark" id="spark-adbe" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="stat-card" title="AdMob earnings minus net earnings credited to all users (individual and business) - bonuses and ad-share together. Unchanged by the split above.">
             <div class="kpi-top">
               <div><div class="stat-label">Break-even</div><div class="stat-value" id="s-be">—</div><div class="be-pct" id="s-be-pct"></div></div>
               <div class="kpi-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/><path d="M8 21h8"/></svg></div>
@@ -4755,24 +4764,29 @@ function renderPayCard() {
   const today = localDay(new Date());
   const sumRupees = list => list.reduce((s, t) => s + parseFloat(t.rupees || 0), 0);
   const label = rangeLabel(from, to);
-  const txns = d.allTxns.filter(t => inDayRange(t.created_at, from, to));
+  // "Earnings by users" is bonuses only (signup, reel, KYC, referral, likes/views,
+  // viewer hourly). The ad-share (Revenue share, the 25% + 15% split) belongs to
+  // AdMob and lives on the AdMob cards, so it is excluded here.
+  const isBonus = t => t.type !== 'Revenue share';
+  const bonusTxns = d.allTxns.filter(isBonus);
+  const txns = bonusTxns.filter(t => inDayRange(t.created_at, from, to));
   const earn = sumRupees(txns);
   $('s-earn').textContent = fmtINR(earn);
   if (from && to) {
     const len = dayList(from, to).length, pFrom = addDays(from, -len), pTo = addDays(from, -1);
-    $('s-earn-d').innerHTML = deltaChip(earn, sumRupees(d.allTxns.filter(t => inDayRange(t.created_at, pFrom, pTo))));
+    $('s-earn-d').innerHTML = deltaChip(earn, sumRupees(bonusTxns.filter(t => inDayRange(t.created_at, pFrom, pTo))));
     $('s-earn-c').textContent = 'vs previous period';
   } else if (filtered) {
     $('s-earn-d').innerHTML = '';
     $('s-earn-c').textContent = label;
   } else {
-    const eToday = sumRupees(d.allTxns.filter(t => localDay(t.created_at) === today));
+    const eToday = sumRupees(bonusTxns.filter(t => localDay(t.created_at) === today));
     const eSign = eToday < 0 ? '−' : '+';
     $('s-earn-d').innerHTML = `<span class="chip ${eToday > 0 ? 'up' : eToday < 0 ? 'down' : 'flat'}">${eSign}${fmtINR(Math.abs(eToday))} today</span>`;
     $('s-earn-c').textContent = '';
   }
-  // What the money was paid for in the chosen range
-  const whyList = filtered ? txns : d.allTxns.filter(t => localDay(t.created_at) === today);
+  // What the money was paid for in the chosen range (bonuses only)
+  const whyList = filtered ? txns : bonusTxns.filter(t => localDay(t.created_at) === today);
   const groups = {};
   whyList.forEach(t => {
     const g = groups[t.type] ||= { amount: 0, count: 0, uids: new Set() };
@@ -4793,7 +4807,7 @@ function renderPayCard() {
   else if (from && !to) days = dayList(from, today);
   else { const end = to || today; days = dayList(addDays(end, -13), end); }
   const byDay = {};
-  d.allTxns.forEach(t => { const k = localDay(t.created_at); byDay[k] = (byDay[k] || 0) + parseFloat(t.rupees || 0); });
+  bonusTxns.forEach(t => { const k = localDay(t.created_at); byDay[k] = (byDay[k] || 0) + parseFloat(t.rupees || 0); });
   drawSpark('spark-earn', days.map(k => byDay[k] || 0), DASH_SERIES[3]);
 }
 
@@ -4817,11 +4831,12 @@ function renderMoneyCards(d, from, to, days) {
   const inRange = (day, f, t) => !!day && (!f || day >= f) && (!t || day <= t);
   const sumRupees = list => list.reduce((s, t) => s + parseFloat(t.rupees || 0), 0);
   if (!d.admob) {
-    $('s-admob').textContent = $('s-be').textContent = '—';
-    $('s-be-pct').textContent = '';
+    $('s-admob').textContent = $('s-be').textContent = $('s-adbe').textContent = '—';
+    $('s-be-pct').textContent = $('s-adbe-pct').textContent = '';
     $('s-admob-c').textContent = 'AdMob data unavailable';
-    $('s-admob-split').innerHTML = '';
-    $('s-admob-d').innerHTML = '';
+    $('s-admob-split').innerHTML = $('s-adbe-split').innerHTML = '';
+    $('s-admob-d').innerHTML = $('s-adbe-d').innerHTML = '';
+    $('s-adbe-c').textContent = '';
     $('s-admob-usd').textContent = '';
     return;
   }
@@ -4898,6 +4913,37 @@ function renderMoneyCards(d, from, to, days) {
   let cumGap = 0;
   const gapSeries = days.map(k => { cumGap += (paidByDay[k] || 0) - (byDay[k] || 0); return cumGap; });
   drawSpark('spark-be', gapSeries, '#C0392B');
+
+  // AdMob-only break-even: AdMob earnings minus the ad-share actually paid to
+  // creators (the 25% + 15% Revenue share). Ads alone - before any bonuses -
+  // so this stays positive (platform keeps ~60%) while the overall break-even
+  // above is deeply negative from the bonuses.
+  const adShare = kindPaid('Revenue share');
+  const adBe = admob - adShare;
+  $('s-adbe').textContent = (adBe < 0 ? '−' : '+') + fmtINR(Math.abs(adBe));
+  $('s-adbe').className = 'stat-value ' + (adBe < 0 ? 'neg' : 'pos');
+  $('s-adbe-split').innerHTML =
+      `<div class="as-row"><span>Total AdMob earnings</span><b>${fmtINR(admob)}</b></div>`
+    + `<div class="as-row as-sub"><span>Ad-share to users · 25% + 15%</span><b>${fmtINR(adShare)}</b></div>`;
+  if (admob > 0) {
+    const pct = adBe / admob * 100;
+    $('s-adbe-pct').innerHTML = `${pct < 0 ? '−' : '+'}${Math.abs(pct).toFixed(1)}%<small>${pct < 0 ? 'below' : 'of'} AdMob</small>`;
+    $('s-adbe-pct').className = 'be-pct ' + (pct < 0 ? 'neg' : 'pos');
+  } else {
+    $('s-adbe-pct').textContent = '';
+  }
+  if (from && to) {
+    const len = dayList(from, to).length, pFrom = addDays(from, -len), pTo = addDays(from, -1);
+    const prevShare = sumRupees(d.allTxns.filter(x => x.type === 'Revenue share' && inRange(localDay(x.created_at), pFrom, pTo)));
+    $('s-adbe-d').innerHTML = deltaChip(adBe, adInr(pFrom, pTo) - prevShare);
+    $('s-adbe-c').textContent = 'vs previous period';
+  } else {
+    $('s-adbe-d').innerHTML = '';
+    $('s-adbe-c').textContent = admob > 0 ? `Ads keep ${(adBe / admob * 100).toFixed(0)}% after creator share` : '';
+  }
+  const shareByDay = {};
+  d.allTxns.filter(x => x.type === 'Revenue share').forEach(t => { const k = localDay(t.created_at); shareByDay[k] = (shareByDay[k] || 0) + parseFloat(t.rupees || 0); });
+  drawSpark('spark-adbe', days.map(k => (byDay[k] || 0) - (shareByDay[k] || 0)), '#16A085');
 }
 
 function drawSpark(id, values, color) {
