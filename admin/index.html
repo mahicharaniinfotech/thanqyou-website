@@ -114,6 +114,15 @@
   .target-pill b { font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; color:#6E440A; }
   .target-pill[hidden], #notif-btn[hidden] { display:none; }
   .target-pill .tp-arrow { font-size:15px; margin-left:2px; color:#C98A2A; }
+  .bonus-pill { display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:20px; background:rgba(46,160,90,0.12); color:#1E6B3C; font-size:12px; font-weight:600; white-space:nowrap; cursor:help; }
+  .bonus-pill b { font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; color:#14532D; }
+  .bonus-pill .bp-bar { width:46px; height:5px; border-radius:3px; background:rgba(46,160,90,0.18); overflow:hidden; }
+  .bonus-pill .bp-bar span { display:block; height:100%; background:#2EA05A; }
+  .bonus-pill.ended { background:rgba(200,60,60,0.12); color:#8A1F1F; }
+  .bonus-pill.ended b { color:#8A1F1F; }
+  .bonus-pill[hidden] { display:none; }
+  @media (max-width:1240px) { .bonus-pill .bp-bar { display:none; } }
+  @media (max-width:760px) { .bonus-pill .bp-text { display:none; } }
   .target-pill:not([hidden]) + .goal-strip { margin-left:-4px; }
   @media (max-width:1240px) { .target-pill .tp-arrow { display:none; } }
   @media (min-width:901px) { .mode-switch { flex-direction:column; } .mode-switch span { padding:4px 12px; font-size:12px; } }
@@ -1098,6 +1107,7 @@
         <div class="topbar-sub" id="topbar-time"></div>
       </div>
       <button class="target-pill" id="target-pill" onclick="openGoalPlan()" title="Users still to sign up to reach 1,000,000 by 31 Oct 2027">🎯 <b id="target-left">—</b><span class="tp-text" id="target-short">to 1M</span><span class="tp-arrow" aria-hidden="true">→</span></button>
+      <span class="bonus-pill" id="bonus-pill" title="Launch bonuses stop automatically when 50,000 users have earned the signup bonus">🎁 <b id="bonus-left">—</b><span class="bp-text" id="bonus-text">left till bonuses stop</span><span class="bp-bar"><span id="bonus-bar" style="width:0"></span></span></span>
       <button class="goal-strip" id="goal-strip" onclick="openGoalPlan()" title="Open target details and monthly plan">
         <span class="gs-cell"><span class="gs-label" id="gs-month-label">This month</span><span class="gs-value"><span id="gs-month">—</span><small class="gs-extra" id="gs-month-extra"></small></span><span class="gs-bar"><span id="gs-month-bar" style="width:0"></span></span></span>
         <span class="gs-cell"><span class="gs-label" id="gs-cum-label">Total</span><span class="gs-value"><span id="gs-cum">—</span><small class="gs-extra" id="gs-cum-extra"></small></span><span class="gs-bar"><span id="gs-cum-bar" style="width:0"></span></span></span>
@@ -2863,6 +2873,7 @@ function showPage(name, el) {
   setDashGreeting();
   const goalHome = name === 'dashboard' || name === 'biz';
   document.getElementById('target-pill').hidden = !goalHome;
+  document.getElementById('bonus-pill').hidden = name !== 'dashboard';
   document.getElementById('goal-strip').hidden = !goalHome;
   connectLive();
   if (goalHome) syncGoalMode();
@@ -4440,6 +4451,7 @@ async function loadDashboard() {
   await renderDashStats();
   renderWatchCard();
   loadGoal();
+  loadBonusCountdown();
   renderDashUsers();
 }
 
@@ -4478,6 +4490,29 @@ function nextYm(ym) { let [y, m] = ym.split('-').map(Number); m++; if (m > 12) {
 function ymLabel(ym) { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' }); }
 const nfIN = n => Number(n).toLocaleString('en-IN');
 let goalData = null;
+
+// Launch-bonus countdown: bonuses (₹2/hour rate, signup, reel, likes, referral,
+// KYC bonuses) switch off by themselves when bonus_signup_count reaches
+// bonus_signup_limit (grant_early_signup_bonus flips bonus_program_active).
+async function loadBonusCountdown() {
+  try {
+    const rows = await query('app_settings', 'select=key,value&key=in.(bonus_signup_count,bonus_signup_limit,bonus_program_active)');
+    const v = Object.fromEntries((rows || []).map(r => [r.key, r.value]));
+    const count = parseInt(v.bonus_signup_count, 10) || 0;
+    const limit = parseInt(v.bonus_signup_limit, 10) || 50000;
+    const active = String(v.bonus_program_active) === 'true';
+    const left = Math.max(0, limit - count);
+    const pill = document.getElementById('bonus-pill');
+    const ended = !active || left === 0;
+    pill.classList.toggle('ended', ended);
+    document.getElementById('bonus-left').textContent = ended ? 'Ended' : nfIN(left);
+    document.getElementById('bonus-text').textContent = ended ? 'launch bonuses stopped' : 'left till bonuses stop';
+    document.getElementById('bonus-bar').style.width = Math.min(100, count / limit * 100) + '%';
+    pill.title = ended
+      ? `Launch bonuses have stopped (${nfIN(count)} of ${nfIN(limit)} reached). After-offer rates now apply.`
+      : `${nfIN(count)} of ${nfIN(limit)} users have earned the signup bonus (${(count / limit * 100).toFixed(1)}%). When it reaches ${nfIN(limit)}, all launch bonuses stop automatically and after-offer rates apply (viewers ₹0.25/hour instead of ₹2). Retained or returning users are not counted again.`;
+  } catch (e) { console.error('bonus countdown', e); }
+}
 
 async function loadGoal() {
   const cfg = goalCfg();
