@@ -6087,6 +6087,7 @@ async function viewUser(uid) {
     </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal('user-modal')">Close</button>
+      <button class="btn btn-ghost" onclick="changeUserPhone('${escHtml(uid)}')">Change Number</button>
       ${user.banned_at
         ? `<button class="btn btn-ghost" onclick="closeModal('user-modal');banUser('${escHtml(uid)}', false)">Restore Account</button>`
         : `<button class="btn btn-red" onclick="closeModal('user-modal');banUser('${escHtml(uid)}', true)">Suspend Account</button>`}
@@ -6129,6 +6130,48 @@ Reason (the user will see this):`, '');
     if (d.firebase && d.firebase !== 'ok') showToast(`Saved, but sign-in account: ${d.firebase}`, 'error');
   } catch (e) {
     showToast(`Couldn't ${ban ? 'suspend' : 'restore'}: ${e.message}`, 'error');
+  }
+}
+
+// Change a user's registered mobile number. For people who LOST their number
+// and emailed support (they can't self-serve the in-app change because that
+// needs an OTP on the new number while still signed in). Login resolves the
+// account by users.phone, so re-pointing it lets them sign in with the new
+// number and keep the SAME account, wallet and history (firebase_uid is
+// unchanged). Goes through admin_change_user_phone (service_role only), which
+// dedupes the number, signs the old phone out and writes phone_change_log.
+async function changeUserPhone(uid) {
+  const u = usersData.find(x => x.firebase_uid === uid);
+  const name = u?.display_name || socialHandles[uid] || uid;
+  const cur = u?.phone || '—';
+  const raw = prompt(`Change mobile number for "${name}"
+Current: ${cur}
+
+Use this ONLY when the person has lost this number and asked support to switch.
+Enter the NEW number with country code (e.g. 917599957990):`, '');
+  if (raw === null) return;
+  const digits = (raw || '').replace(/\D/g, '');
+  if (digits.length < 10) { showToast('Enter a valid number including the country code', 'error'); return; }
+  const reason = prompt('Reason / reference (e.g. "lost SIM — email from user on 28 Dec"):', '');
+  if (reason === null) return;
+  if (!confirm(`Change ${name}'s number to +${digits}?
+
+Their old phone will be signed out. They sign in with the new number and keep the same account, wallet and history.`)) return;
+  const adminEmail = (document.getElementById('admin-email-disp')?.textContent || '').trim();
+  try {
+    const d = await rpc('admin_change_user_phone', {
+      p_firebase_uid: uid,
+      p_new_phone: digits,
+      p_admin_email: adminEmail || null,
+      p_reason: (reason || '').trim() || null,
+    });
+    const nw = (d && d.new_phone) || ('+' + digits);
+    if (u) u.phone = nw;
+    renderUsers();
+    closeModal('user-modal');
+    showToast(`Number changed to ${nw}. They can now sign in with it.`, 'success');
+  } catch (e) {
+    showToast(`Couldn't change number: ${e.message}`, 'error');
   }
 }
 
