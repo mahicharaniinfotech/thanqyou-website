@@ -2104,7 +2104,7 @@
           <div class="mini-stat" title="Everything credited to personal accounts' wallets since launch (bonuses, watch pay, revenue share)"><div class="ms-val" id="w-total">—</div><div class="ms-label">Paid to users · all time</div><div class="ms-sub" id="w-total-sub"></div></div>
           <div class="mini-stat" title="Credited today, by India time (IST)"><div class="ms-val" id="w-today">—</div><div class="ms-label">Paid to users · today</div><div class="ms-sub" id="w-today-sub"></div></div>
           <div class="mini-stat" title="Money sitting in personal accounts' wallets that hasn't been sent to a bank yet"><div class="ms-val" id="w-pending">—</div><div class="ms-label">In users' wallets</div><div class="ms-sub" id="w-pending-sub"></div></div>
-          <div class="mini-stat" title="Wallets at ₹500 or more right now. The payout list is made from these at 6 PM on the 4th"><div class="ms-val" id="w-ready">—</div><div class="ms-label">Ready for payout · ₹500+</div><div class="ms-sub" id="w-ready-sub"></div></div>
+          <div class="mini-stat" title="Wallets at ₹500 or more right now. The payout list is made from these at 6 PM on the 3rd"><div class="ms-val" id="w-ready">—</div><div class="ms-label">Ready for payout · ₹500+</div><div class="ms-sub" id="w-ready-sub"></div></div>
         </div>
         <div class="table-card">
           <div class="table-header">
@@ -2455,7 +2455,7 @@
         <label>Mode of transfer<select id="neft-method"><option value="neft">NEFT</option><option value="imps">IMPS</option><option value="rtgs">RTGS</option><option value="upi">UPI</option></select></label>
         <label>Paid on<input type="date" id="neft-paid-on"></label>
       </div>
-      <p class="cell-sub" style="margin:6px 0 10px">Enter the UTR / reference number from your bank. Only <b id="neft-amt2"></b> (their balance when the list was made on the 4th) is deducted from the wallet; anything earned after that stays. It's marked paid and they're notified.</p>
+      <p class="cell-sub" style="margin:6px 0 10px">Enter the UTR / reference number from your bank. Only <b id="neft-amt2"></b> (their balance when the list was made on the 3rd) is deducted from the wallet; anything earned after that stays. It's marked paid and they're notified.</p>
       <input type="text" id="neft-utr" maxlength="40" placeholder="UTR / reference number" autocomplete="off" style="width:100%;background:var(--dark3);border:1px solid var(--dark4);border-radius:8px;padding:10px 14px;color:var(--white);font-size:14px;font-family:'DM Mono',monospace;margin-bottom:12px;box-sizing:border-box">
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button class="action-btn" onclick="closeNeft()">Cancel</button>
@@ -6907,7 +6907,7 @@ async function loadWallet() {
     $w('w-pending').textContent = fmtINR(held.reduce((s, w) => s + bal(w), 0));
     $w('w-pending-sub').textContent = `${fmtNum(held.length)} users · not yet sent to a bank`;
     $w('w-ready').textContent = fmtINR(ready.reduce((s, w) => s + bal(w), 0));
-    $w('w-ready-sub').textContent = `${fmtNum(ready.length)} user${ready.length === 1 ? '' : 's'} · list is made at 6 PM on the 4th`;
+    $w('w-ready-sub').textContent = `${fmtNum(ready.length)} user${ready.length === 1 ? '' : 's'} · list is made at 6 PM on the 3rd`;
   } catch (e) {
     $w('w-pending').textContent = $w('w-ready').textContent = '—';
     $w('w-pending-sub').textContent = $w('w-ready-sub').textContent = "Couldn't load wallets";
@@ -8102,7 +8102,7 @@ function renderRegister() {
     }
     return `<tr${pick} onclick="regPick='${k}';renderRegister()"><td style="font-weight:600">${regView === 'month' ? monthName(k) : k}</td><td>${rs.length}</td><td>${new Set(rs.map(r => r.firebase_uid)).size}</td>
       <td style="font-weight:700;color:var(--green)">${regRs(regSum(rs))}</td><td style="font-size:12px">${escHtml(modes(rs))}</td></tr>`;
-  }).join('') || `<tr><td colspan="6"><div class="empty-state"><p>No payouts recorded yet. The first list is made at 6 PM on the 4th; record each payment from the 5th on Creator Payouts.</p></div></td></tr>`;
+  }).join('') || `<tr><td colspan="6"><div class="empty-state"><p>No payouts recorded yet. The first list is made at 6 PM on the 3rd; record each payment from the 5th on Creator Payouts.</p></div></td></tr>`;
   // Detail
   const det = regDetailRows();
   const pickName = regPick ? (regView === 'user' ? ((neftNames[regPick] || {}).display_name || regPick.slice(0, 10)) : regView === 'month' ? monthName(regPick) : regPick) : '';
@@ -8141,7 +8141,7 @@ function downloadRegisterCsv() {
 function downloadPayoutCsv() {
   const month = document.getElementById('py-scope').value, live = month === 'live';
   if (!neftRows.length) { showToast('Nobody on this list', 'error'); return; }
-  const st = r => live ? 'Estimate (list is made on the 4th)' : ({ due: 'To pay', paid: 'Paid', carried: 'Moved to next month' })[r.status] || r.status;
+  const st = r => live ? 'Estimate (list is made on the 3rd)' : ({ due: 'To pay', paid: 'Paid', carried: 'Moved to next month' })[r.status] || r.status;
   const cols = [['Name', r => neftName(r.firebase_uid)], ['Phone', r => (neftNames[r.firebase_uid] || {}).phone, 'phone'],
     ['Account holder', r => r.holder_name || ''], ['Account (last 4)', r => r.bank_masked || ''], ['IFSC', r => r.bank_ifsc || ''],
     [live ? 'Balance now (Rs)' : 'Amount to pay (Rs)', r => (r.available_paise / 100).toFixed(2)],
@@ -8245,7 +8245,7 @@ async function recordNeft() {
   const pdEl = document.getElementById('neft-paid-on');
   if (!paidOn || (pdEl.max && paidOn > pdEl.max) || (pdEl.min && paidOn < pdEl.min)) { showToast('Pick the date the money was sent (from the 5th of the payout month up to today)', 'error'); return; }
   const modeName = { neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS', upi: 'UPI' }[method];
-  if (!confirm(`Record ${neftRupees(r.available_paise)} paid to ${neftName(r.firebase_uid)} by ${modeName} on ${formatDate(paidOn + 'T12:00:00+05:30')}?\n\nUTR: ${utr}\n\nOnly do this after the money has left your account. It deducts this amount from their wallet (anything earned after the list was made on the 4th stays) and notifies them.`)) return;
+  if (!confirm(`Record ${neftRupees(r.available_paise)} paid to ${neftName(r.firebase_uid)} by ${modeName} on ${formatDate(paidOn + 'T12:00:00+05:30')}?\n\nUTR: ${utr}\n\nOnly do this after the money has left your account. It deducts this amount from their wallet (anything earned after the list was made on the 3rd stays) and notifies them.`)) return;
   const btn = document.getElementById('neft-save');
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
