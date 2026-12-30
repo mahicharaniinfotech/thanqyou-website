@@ -4518,7 +4518,7 @@ async function loadBonusCountdown() {
     const rows = await query('app_settings', `select=key,value&key=in.(${BONUS_KEYS.join(',')})`);
     const v = Object.fromEntries((rows || []).map(r => [r.key, r.value]));
     const count = parseInt(v.bonus_signup_count, 10) || 0;
-    const limit = parseInt(v.bonus_signup_limit, 10) || 50000;
+    const limit = parseInt(v.bonus_signup_limit, 10) || 100000;
     const active = String(v.bonus_program_active) === 'true';
     const left = Math.max(0, limit - count);
     const ended = !active || left === 0;
@@ -4546,7 +4546,7 @@ function renderBonusPop() {
     ['Views bonus', `${rs(n('reel_view_bonus_paise'))} per ${nfIN(n('reel_view_bonus_views'))} views`, `${rs(n('reel_view_bonus_paise_after_offer'))} per ${nfIN(n('reel_view_bonus_views_after_offer'))} views`],
     ['Likes bonus', `${rs(n('reel_like_bonus_paise'))} per ${nfIN(n('reel_like_bonus_likes'))} likes`, `${rs(n('reel_like_bonus_paise_after_offer'))} per ${nfIN(n('reel_like_bonus_likes_after_offer'))} likes`],
     ['Watch-hour bonus', `${rs(n('viewer_bonus_tier1_paise'))} at ${n('viewer_bonus_tier1_hours')} h · ${rs(n('viewer_bonus_tier2_paise'))} at ${n('viewer_bonus_tier2_hours')} h`, `${rs(n('viewer_bonus_tier1_paise_after_offer'))} · ${rs(n('viewer_bonus_tier2_paise_after_offer'))}`],
-    ['Referral bonus', '₹10 per friend', '₹2 per friend'],
+    ['Referral bonus', '₹10 per friend', 'Stops'],
     ['KYC bonus', rs(n('kyc_bonus_paise')) + ' once', 'Stops'],
   ].map(([a, b, c]) => `<tr><td>${a}</td><td class="now">${b}</td><td class="after">${c}</td></tr>`).join('');
   document.getElementById('bonus-pop').innerHTML = `<h4>🎁 Launch offer · ${ended ? 'ended' : nfIN(Math.max(0, limit - count)) + ' places left'}</h4>
