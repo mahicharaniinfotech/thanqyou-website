@@ -125,6 +125,14 @@
   .bonus-pill { border:none; font-family:inherit; cursor:pointer; }
   .bonus-pop { position:absolute; top:calc(100% + 8px); left:0; z-index:80; width:380px; max-width:90vw; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,0.14); padding:14px 16px; font-size:12px; color:var(--ink,#111); white-space:normal; }
   .bonus-pop[hidden] { display:none; }
+  #ref-top[hidden], #ref-all[hidden] { display:none; }
+  .ref-n { font-size:11px; opacity:.75; }
+  .ref-count { display:inline-block; min-width:34px; padding:3px 10px; border-radius:14px; background:rgba(201,138,42,0.14); color:#6E440A; font-weight:800; text-align:center; }
+  tr.ref-row { cursor:pointer; }
+  tr.ref-row:hover td { background:rgba(0,0,0,0.02); }
+  tr.ref-detail td { background:#faf8f6; font-size:12.5px; line-height:1.8; }
+  .ref-chip { display:inline-block; margin:2px 6px 2px 0; padding:1px 9px; border-radius:12px; background:#fff; border:1px solid var(--line); }
+  .ref-chip.pending { color:var(--grey); border-style:dashed; }
   .bonus-pop h4 { font-size:13px; margin:0 0 4px; }
   .bonus-pop .bp-sub { color:var(--grey); margin-bottom:10px; line-height:1.4; }
   .bonus-pop table { width:100%; border-collapse:collapse; }
@@ -1996,10 +2004,21 @@
           <div class="mini-stat"><div class="ms-val" id="r-bonus">—</div><div class="ms-label">Bonuses Paid</div></div>
           <div class="mini-stat"><div class="ms-val" id="r-today">—</div><div class="ms-label">Today</div></div>
         </div>
-        <div class="table-card">
+        <div class="seg" id="ref-tabs" role="tablist" aria-label="Referral view" style="margin-bottom:14px">
+          <button class="active" data-tab="all" onclick="setRefTab('all')">All referrals</button>
+          <button data-tab="top" onclick="setRefTab('top')">🏆 Top referrers <span class="ref-n" id="ref-top-n"></span></button>
+        </div>
+        <div class="table-card" id="ref-all">
           <div class="table-header"><h3>Referral Activity</h3></div>
           <table><thead><tr><th>Referrer</th><th>Referred User</th><th>Bonus Earned</th><th>Date</th></tr></thead>
           <tbody id="ref-body"><tr><td colspan="4"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table>
+        </div>
+        <div class="table-card" id="ref-top" hidden>
+          <div class="table-header" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h3 style="flex:1">Top referrers</h3>
+            <input type="search" id="ref-top-q" placeholder="Search referrer…" oninput="renderTopReferrers()" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;min-width:200px">
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Referrer</th><th title="Everyone who signed up with their code">Total referred</th><th title="Referral completed, bonus paid">Completed</th><th title="Signed up, not yet qualified">Pending</th><th>Bonus earned</th><th>Last referral</th></tr></thead>
+          <tbody id="ref-top-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody></table></div>
         </div>
         </div>
         <div id="bo-subscriptions" hidden>
@@ -7016,6 +7035,10 @@ async function loadReferrals() {
     document.getElementById('ref-body').innerHTML = '<tr><td colspan="4"><div class="empty-state"><p>No referrals yet</p></div></td></tr>';
     return;
   }
+  refTopData = { refs: refData, usersMap };
+  refTopOpen = null;
+  document.getElementById('ref-top-n').textContent = '(' + new Set(refData.map(refReferrer).filter(Boolean)).size + ')';
+  renderTopReferrers();
   document.getElementById('ref-body').innerHTML = refData.map(r => {
     const referrer = usersMap[r.referrer_uid];
     const referred = usersMap[r.referred_uid];
@@ -7027,6 +7050,53 @@ async function loadReferrals() {
     </tr>`;
   }).join('');
 }
+
+// Top referrers: referrals grouped by who referred, most first.
+let refTopData = null, refTopOpen = null;
+const refReferrer = r => r.referrer_firebase_uid || r.referrer_uid;
+const refReferred = r => r.referred_firebase_uid || r.referred_uid;
+function setRefTab(t) {
+  document.querySelectorAll('#ref-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.getElementById('ref-all').hidden = t !== 'all';
+  document.getElementById('ref-top').hidden = t !== 'top';
+}
+function renderTopReferrers() {
+  const body = document.getElementById('ref-top-body');
+  if (!refTopData) return;
+  const { refs, usersMap } = refTopData;
+  const name = uid => usersMap[uid]?.display_name || (uid ? uid.substring(0, 12) + '…' : 'Unknown');
+  const groups = {};
+  refs.forEach(r => {
+    const uid = refReferrer(r); if (!uid) return;
+    const g = groups[uid] || (groups[uid] = { uid, total: 0, done: 0, pending: 0, bonus: 0, last: null, people: [] });
+    g.total++;
+    if (r.status === 'completed') g.done++; else g.pending++;
+    g.bonus += parseFloat(r.amount_earned || 0);
+    if (!g.last || r.created_at > g.last) g.last = r.created_at;
+    g.people.push(r);
+  });
+  let list = Object.values(groups).sort((a, b) => b.total - a.total || b.done - a.done || (b.last || '').localeCompare(a.last || ''));
+  list.forEach((g, i) => g.rank = i + 1);
+  const q = (document.getElementById('ref-top-q').value || '').trim().toLowerCase();
+  if (q) list = list.filter(g => name(g.uid).toLowerCase().includes(q));
+  if (!list.length) { body.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p>${q ? 'No referrer matches that search' : 'No referrals yet'}</p></div></td></tr>`; return; }
+  const medal = n => n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : n;
+  body.innerHTML = list.map(g => {
+    const row = `<tr class="ref-row" onclick="toggleRefDetail('${g.uid.replace(/'/g, '')}')" title="Click to see who they referred">
+      <td style="font-weight:700">${medal(g.rank)}</td>
+      <td><div class="avatar-cell">${avatarHtml(g.uid, usersMap[g.uid]?.display_name)}${escHtml(name(g.uid))}</div></td>
+      <td><span class="ref-count">${g.total}</span></td>
+      <td>${g.done}</td>
+      <td style="color:var(--grey)">${g.pending}</td>
+      <td style="font-weight:700;color:var(--green)">₹${g.bonus.toFixed(2)}</td>
+      <td style="font-size:12px">${formatDate(g.last)}</td></tr>`;
+    if (refTopOpen !== g.uid) return row;
+    const chips = g.people.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+      .map(r => `<span class="ref-chip${r.status === 'completed' ? '' : ' pending'}" title="${formatDate(r.created_at)} · ${r.status === 'completed' ? 'completed' : 'pending'}">${escHtml(name(refReferred(r)))}</span>`).join('');
+    return row + `<tr class="ref-detail"><td></td><td colspan="6"><b>${escHtml(name(g.uid))} referred ${g.total}:</b><br>${chips}<div style="color:var(--grey);font-size:11px;margin-top:4px">Dashed = signed up, not yet completed</div></td></tr>`;
+  }).join('');
+}
+function toggleRefDetail(uid) { refTopOpen = refTopOpen === uid ? null : uid; renderTopReferrers(); }
 
 // ── NOTIFICATIONS ─────────────────────────────────────
 const NOTIF_TARGETS = { all:'All users', active:'Active (last 7 days)', no_kyc:'No KYC', festival:'Festival reminder', user:'Single user' };
