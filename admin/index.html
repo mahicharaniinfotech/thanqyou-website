@@ -5131,17 +5131,37 @@ function renderMoneyCards(d, from, to, days) {
   const gapSeries = days.map(k => { cumGap += (paidByDay[k] || 0) - (byDay[k] || 0); return cumGap; });
   drawSpark('spark-be', gapSeries, '#C0392B');
 
-  // AdMob-only break-even: AdMob earnings minus the ad-share actually paid to
-  // creators (the 15% + 25% Revenue share). Ads alone - before any bonuses -
-  // so this stays positive (platform keeps ~60%) while the overall break-even
-  // above is deeply negative from the bonuses.
-  const adShare = kindPaid('Revenue share');
-  const adBe = admob - adShare;
+  // AdMob-only break-even: AdMob earnings minus the ad-share paid to creators
+  // (the 15% + 25% Revenue share). Ads alone - before any bonuses - so it stays
+  // positive (platform keeps ~60%) while the overall break-even above is deeply
+  // negative from the bonuses.
+  //
+  // The daily revenue-share close runs ~00:15 IST and pays for the PREVIOUS
+  // day, so each 'Revenue share' credit is dated one day AFTER the ad revenue
+  // it is a share of. We attribute each credit back to its ad-revenue day
+  // (credit day - 1) so it lines up with the AdMob day it came from. Without
+  // this, a single-day view compares today's (still-accruing) AdMob against
+  // yesterday's full-day share and shows a false-negative break-even.
+  const rsByAdDay = {};
+  d.allTxns.filter(x => x.type === 'Revenue share').forEach(t => {
+    const adDay = addDays(localDay(t.created_at), -1);
+    rsByAdDay[adDay] = (rsByAdDay[adDay] || 0) + parseFloat(t.rupees || 0);
+  });
+  const today = localDay(new Date());
+  // Today's share is not credited until after midnight; until the close runs,
+  // estimate it at the 40% Terms rate (same basis as the Earnings card).
+  const shareForAdDay = day => (day === today && !(rsByAdDay[today] > 0))
+    ? (byDay[day] || 0) * 0.40
+    : (rsByAdDay[day] || 0);
+  const adShareAligned = (f, t) => adIn(f, t).reduce((s, r) => s + shareForAdDay(r.day), 0);
+  const includesOpenToday = adIn(from, to).some(r => r.day === today && !(rsByAdDay[today] > 0));
+  const adShare = r2(adShareAligned(from, to));
+  const adBe = r2(admob - adShare);
   $('s-adbe').textContent = (adBe < 0 ? '−' : '+') + fmtINR(Math.abs(adBe));
   $('s-adbe').className = 'stat-value ' + (adBe < 0 ? 'neg' : 'pos');
   $('s-adbe-split').innerHTML =
       `<div class="as-row"><span>Total AdMob earnings</span><b>${fmtINR(admob)}</b></div>`
-    + `<div class="as-row as-sub"><span>Ad-share to users · 15% + 25%</span><b>${fmtINR(adShare)}</b></div>`;
+    + `<div class="as-row as-sub"><span>Ad-share to users · 15% + 25%${includesOpenToday ? ' (incl. today est.)' : ''}</span><b>${fmtINR(adShare)}</b></div>`;
   if (admob > 0) {
     const pct = adBe / admob * 100;
     $('s-adbe-pct').innerHTML = `${pct < 0 ? '−' : '+'}${Math.abs(pct).toFixed(1)}%<small>${pct < 0 ? 'below' : 'of'} AdMob</small>`;
@@ -5151,16 +5171,13 @@ function renderMoneyCards(d, from, to, days) {
   }
   if (from && to) {
     const len = dayList(from, to).length, pFrom = addDays(from, -len), pTo = addDays(from, -1);
-    const prevShare = sumRupees(d.allTxns.filter(x => x.type === 'Revenue share' && inRange(localDay(x.created_at), pFrom, pTo)));
-    $('s-adbe-d').innerHTML = deltaChip(adBe, adInr(pFrom, pTo) - prevShare);
+    $('s-adbe-d').innerHTML = deltaChip(adBe, adInr(pFrom, pTo) - adShareAligned(pFrom, pTo));
     $('s-adbe-c').textContent = 'vs previous period';
   } else {
     $('s-adbe-d').innerHTML = '';
     $('s-adbe-c').textContent = admob > 0 ? `Ads keep ${(adBe / admob * 100).toFixed(0)}% after creator share` : '';
   }
-  const shareByDay = {};
-  d.allTxns.filter(x => x.type === 'Revenue share').forEach(t => { const k = localDay(t.created_at); shareByDay[k] = (shareByDay[k] || 0) + parseFloat(t.rupees || 0); });
-  drawSpark('spark-adbe', days.map(k => (byDay[k] || 0) - (shareByDay[k] || 0)), '#16A085');
+  drawSpark('spark-adbe', days.map(k => (byDay[k] || 0) - shareForAdDay(k)), '#16A085');
 }
 
 function drawSpark(id, values, color) {
